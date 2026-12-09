@@ -176,3 +176,10 @@ table.cart-table{width:100%;border-collapse:collapse;background:#fff;border:1px 
 .product-art .product-photo,.product-photo.large{height:460px;object-fit:contain;background:#E9DFCF}
 .cart-thumb .product-photo{object-fit:contain;background:#E9DFCF}
 .hero-photo.tall{object-fit:contain;background:#E9DFCF}
+
+/* --- Photo overflow fix: absolute-fill the art box so the image can never
+       spill into the card body; keep button labels on one line --- */
+.card-art.photo{position:relative;overflow:hidden}
+.card-art.photo .product-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.card-actions{flex-wrap:nowrap}
+.card-actions .btn{white-space:nowrap;font-size:.72rem;padding:.55rem .3rem}
