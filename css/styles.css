@@ -183,3 +183,8 @@ table.cart-table{width:100%;border-collapse:collapse;background:#fff;border:1px 
 .card-art.photo .product-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .card-actions{flex-wrap:nowrap}
 .card-actions .btn{white-space:nowrap;font-size:.72rem;padding:.55rem .3rem}
+
+/* --- Card actions fit fix: keep all three buttons inside the card --- */
+.card-actions{gap:.4rem}
+.card-actions .btn{font-size:.68rem;padding:.5rem .25rem;letter-spacing:.05em;min-width:0}
+.card-actions .wish-btn{flex:0 0 auto!important}
