@@ -49,9 +49,13 @@ function cartTotals(discountPct) {
   return { subtotal, discount, delivery, total: subtotal - discount + delivery };
 }
 function starsHTML(n) { return "★★★★★".slice(0, n) + "☆☆☆☆☆".slice(0, 5 - n); }
+function productArt(p, h) {
+  if (p.img) return `<img class="product-photo" src="${p.img}" alt="VAYORA ${p.name} product photo" loading="lazy">`;
+  return packSVG(p, h);
+}
 function cardHTML(p) {
   return `<article class="card">
-    <a class="card-art" href="#/product/${p.id}">${packSVG(p)}</a>
+    <a class="card-art ${p.img ? "photo" : ""}" href="#/product/${p.id}">${productArt(p)}</a>
     <div class="card-body">
       <span class="size">${p.category.replace("-", " ")} · ${p.size}</span>
       <h3><a href="#/product/${p.id}">${p.name}</a></h3>
@@ -91,7 +95,7 @@ function homePage() {
     <h1>Confidence Begins with <em>Skincare.</em></h1>
     <p>VAYORA brings everyday luxury to your daily routine — thoughtfully developed skincare, elegant packaging and honest quality, made to be accessible.</p>
     <a class="btn btn-dark" href="#/shop">Shop Now</a> <a class="btn" href="#/about">Our Story</a></div>
-    <div class="hero-art">${packSVG(products[6], 230)}${packSVG(products[3], 190)}${packSVG(products[8], 205)}</div>
+    <div class="hero-art"><img class="hero-photo" src="assets/hero-collection.jpg" alt="The complete VAYORA skincare collection in earthy tones"></div>
   </div></section>
   <section class="section"><div class="wrap">
     <div class="section-head"><span class="eyebrow">The Collection</span><h2>Featured Products</h2><p>Twelve everyday essentials, one calm and consistent routine.</p></div>
@@ -104,7 +108,7 @@ function homePage() {
     <p>We believe good skincare should feel like a quiet ritual, not a complicated project. VAYORA products are developed with carefully selected ingredients, consistent quality standards and packaging that earns its place on your shelf.</p>
     <p style="margin-top:.8rem">Premium, but approachable — that is the balance we formulate for.</p>
     <a class="btn btn-dark" href="#/quality" style="margin-top:1.2rem">Ingredients &amp; Quality</a></div>
-    <div class="hero-art">${packSVG(products[1], 210)}${packSVG(products[4], 230)}</div>
+    <div class="hero-art"><img class="hero-photo tall" src="assets/products/body-lotion.jpg" alt="VAYORA Body Lotion"></div>
   </div></div></section>
   <section class="section"><div class="wrap">
     <div class="section-head"><span class="eyebrow">Why VAYORA</span><h2>Why Choose VAYORA</h2></div>
@@ -166,13 +170,11 @@ function productPage(id) {
   return `<section class="section"><div class="wrap">
     <p style="margin-bottom:1.4rem"><a href="#/shop">Shop</a> / <a href="#/category/${p.category}">${p.category.replace("-", " ")}</a> / ${p.name}</p>
     <div class="product-layout">
-      <div><div class="product-art" id="productArt">${packSVG(p, 300)}</div>
-      <div class="swatches" role="group" aria-label="Packaging tone preview">
-        <span>Pack tone:</span>
-        <button class="swatch active" data-tone="${p.tone}" style="background:${p.tone}" aria-label="Original tone"></button>
-        <button class="swatch" data-tone="#E8DED0" style="background:#E8DED0" aria-label="Soft sand tone"></button>
-        <button class="swatch" data-tone="#C7BBAA" style="background:#C7BBAA" aria-label="Stone beige tone"></button>
-        <button class="swatch" data-tone="#806B59" style="background:#806B59" aria-label="Muted mocha tone"></button>
+      <div><div class="product-art ${p.img ? "photo" : ""}" id="productArt">${productArt(p, 300)}</div>
+      <div class="swatches" role="group" aria-label="Product gallery">
+        <span>View:</span>
+        <button class="chip active" data-photo="${p.img || ""}">Product</button>
+        <button class="chip" data-photo="assets/hero-collection.jpg">Full Collection</button>
       </div></div>
       <div><span class="size">${p.category.replace("-", " ")} · ${p.size}</span>
         <h1 style="font-size:2.4rem;margin:.4rem 0">${p.name}</h1>
@@ -201,6 +203,7 @@ function textPage(title, sub, body) {
 function aboutPage() {
   const block = (h, t) => `<div class="detail-block"><h3 style="font-size:1.4rem">${h}</h3><p>${t}</p></div>`;
   return textPage("About VAYORA", "Confidence Begins with Skincare.",
+    `<img class="page-photo" src="assets/hero-collection.jpg" alt="The complete VAYORA skincare collection">` +
     block("Our Story", "VAYORA is a Pakistani skincare and personal care brand created to make quality skincare accessible. We saw a gap between expensive imported products and everyday local options — so we set out to build a range that feels international in quality and design, while staying honest in price.") +
     block("Our Mission", "To help men and women across Pakistan care for their skin with confidence, through thoughtfully developed formulations and consistent quality standards.") +
     block("Our Vision", "To become a trusted household skincare name — a brand people recognise for elegance, honesty and everyday luxury.") +
@@ -248,7 +251,7 @@ function cartPage() {
   if (!cart.length) return `<section class="section"><div class="wrap"><div class="empty"><h2>Your cart is empty</h2><p style="margin:.8rem 0">Beautiful skin starts with a first step.</p><a class="btn btn-dark" href="#/shop">Start Shopping</a></div></div></section>`;
   const t = cartTotals(0);
   const rows = cart.map(c => { const p = byId(c.id); return `<tr>
-    <td>${packSVG(p, 64)} <strong>${p.name}</strong><br><span class="size">${p.size}</span></td>
+    <td><span class="cart-thumb">${productArt(p, 64)}</span> <strong>${p.name}</strong><br><span class="size">${p.size}</span></td>
     <td>${money(p.price)}</td><td><div class="qty"><button data-dec="${p.id}">−</button><span>${c.qty}</span><button data-inc="${p.id}">+</button></div></td>
     <td><strong>${money(p.price * c.qty)}</strong></td>
     <td><button class="icon-btn" data-remove="${p.id}" aria-label="Remove ${p.name}">✕</button></td></tr>`; }).join("");
@@ -371,7 +374,7 @@ function adminPage() {
 function footerHTML() {
   return `<div class="footer-grid">
     <div><div class="footer-logo">VAYORA</div><p style="margin-top:.7rem;font-size:.93rem">Accessible luxury skincare from Pakistan. Confidence begins with skincare.</p>
-      <div class="socials"><a href="#" aria-label="Instagram">IG</a><a href="#" aria-label="Facebook">FB</a><a href="#" aria-label="TikTok">TT</a><a href="https://wa.me/${CONFIG.whatsapp}" target="_blank" rel="noopener" aria-label="WhatsApp">WA</a></div></div>
+      <div class="socials"><a href="#/contact" aria-label="Instagram (link coming soon — contact page)">IG</a><a href="#/contact" aria-label="Facebook (link coming soon — contact page)">FB</a><a href="#/contact" aria-label="TikTok (link coming soon — contact page)">TT</a><a href="https://wa.me/${CONFIG.whatsapp}" target="_blank" rel="noopener" aria-label="WhatsApp">WA</a></div></div>
     <div><h4>Quick Links</h4><a href="#/">Home</a><a href="#/shop">Shop</a><a href="#/category/face-care">Face Care</a><a href="#/category/body-care">Body Care</a><a href="#/about">About Us</a><a href="#/quality">Ingredients &amp; Quality</a></div>
     <div><h4>Customer Support</h4><a href="#/contact">Contact Us</a><a href="#/faq">FAQs</a><a href="#/track">Track Order</a><a href="#/orders">Order History</a><a href="#/policy/shipping">Shipping &amp; Delivery</a><a href="#/policy/refund">Return &amp; Refund</a></div>
     <div><h4>Newsletter</h4><p style="font-size:.93rem">Skincare notes and launch news, occasionally.</p>
@@ -432,6 +435,11 @@ function wire(parts) {
       if (navigator.clipboard) { try { await navigator.clipboard.writeText(url); toast("Product link copied"); return; } catch (e) { /* fall through */ } }
       toast("Copy this page link from the address bar to share");
     });
+    document.querySelectorAll("[data-photo]").forEach(b => b.addEventListener("click", () => {
+      if (!b.dataset.photo) return;
+      document.querySelectorAll("[data-photo]").forEach(x => x.classList.remove("active")); b.classList.add("active");
+      $("#productArt").innerHTML = `<img class="product-photo large" src="${b.dataset.photo}" alt="VAYORA ${byId(parts[1]).name} photo">`;
+    }));
     document.querySelectorAll("[data-tone]").forEach(b => b.addEventListener("click", () => {
       document.querySelectorAll("[data-tone]").forEach(x => x.classList.remove("active")); b.classList.add("active");
       const prod = byId(parts[1]); $("#productArt").innerHTML = packSVG(Object.assign({}, prod, { tone: b.dataset.tone }), 300);

@@ -63,6 +63,8 @@ support email, delivery fee, free-delivery threshold, discount codes) are in the
 ```
 index.html        app shell, header, search bar, footer mount
 css/styles.css    the full earthy-luxury theme, responsive + reduced-motion safe
+assets/           hero collection photo + one photo per product (cropped from the
+                  brand collection image supplied by the owner)
 js/data.js        CONFIG + 12-product catalogue + FAQs + sample testimonials
 js/app.js         router, cart, checkout, accounts, orders, tracking, admin
 ```
