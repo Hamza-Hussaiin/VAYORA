@@ -168,3 +168,11 @@ table.cart-table{width:100%;border-collapse:collapse;background:#fff;border:1px 
 .cart-thumb{display:inline-block;width:54px;height:54px;border-radius:10px;overflow:hidden;vertical-align:middle}
 .cart-thumb .product-photo{height:54px}
 .grid .card{animation:rise .5s ease both}
+
+/* --- Photo fit fix: tight crops + portrait art box, whole product visible --- */
+.card-art.photo{aspect-ratio:4/5;min-height:0;padding:0;background:#E9DFCF}
+.card-art.photo .product-photo{width:100%;height:100%;object-fit:contain;display:block}
+.product-art.photo{background:#E9DFCF}
+.product-art .product-photo,.product-photo.large{height:460px;object-fit:contain;background:#E9DFCF}
+.cart-thumb .product-photo{object-fit:contain;background:#E9DFCF}
+.hero-photo.tall{object-fit:contain;background:#E9DFCF}
