@@ -43,6 +43,11 @@ GitHub Pages (root folder = the site).
   interface with progress steps
 - **Pages** — About Us, Ingredients & Quality, Contact (form + WhatsApp),
   FAQs, Privacy, Terms, Shipping & Delivery, Return and Refund policies
+- **Wishlist** — save products from any card or product page, kept in the browser
+- **Extras** — Shop-by-Routine steps, Recently Viewed, free-delivery progress bar,
+  gift-wrap option at checkout (PKR 150), product pack-tone preview swatches,
+  share button, back-to-top, proper 404 page, skip-to-content link, SEO meta +
+  JSON-LD, `sitemap.xml` and `robots.txt`
 - **Admin** (`#/admin`) — prototype dashboard: product count, orders, subscribers,
   messages, and live price editing that updates the whole shop
 

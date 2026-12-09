@@ -11,6 +11,15 @@ const products = PRODUCTS.map(p => Object.assign({}, p, overrides[p.id] || {}));
 const byId = id => products.find(p => p.id === id);
 const money = n => CONFIG.currency + " " + Number(n).toLocaleString("en-PK");
 let cart = store.get("vayora_cart", []); // [{id, qty}]
+let wishlist = store.get("vayora_wishlist", []); // [productId]
+function toggleWish(id) {
+  if (wishlist.includes(id)) { wishlist = wishlist.filter(x => x !== id); toast(byId(id).name + " removed from wishlist"); }
+  else { wishlist.push(id); toast(byId(id).name + " saved to wishlist"); }
+  store.set("vayora_wishlist", wishlist); render();
+}
+function bindWishButtons(root) {
+  root.querySelectorAll("[data-wish]").forEach(b => b.addEventListener("click", () => toggleWish(b.dataset.wish)));
+}
 
 function packSVG(p, h) {
   h = h || 170;
@@ -51,6 +60,7 @@ function cardHTML(p) {
       <div class="card-actions">
         <a class="btn" href="#/product/${p.id}">Details</a>
         <button class="btn btn-dark" data-add="${p.id}">Add to Cart</button>
+        <button class="btn wish-btn" data-wish="${p.id}" aria-label="Save ${p.name} to wishlist">${wishlist.includes(p.id) ? "♥ Saved" : "♡ Save"}</button>
       </div>
     </div></article>`;
 }
@@ -104,11 +114,27 @@ function homePage() {
       <div class="feature"><div class="f-icon">⬡</div><h3>Simple Routines</h3><p>A complete, easy-to-follow range — cleanse, treat, moisturise, protect.</p></div>
       <div class="feature"><div class="f-icon">✆</div><h3>Local Support</h3><p>Real help on WhatsApp and email, from a Pakistani brand that listens.</p></div>
     </div></div></section>
+  <section class="section"><div class="wrap">
+    <div class="section-head"><span class="eyebrow">The Ritual</span><h2>Shop by Routine</h2><p>Four simple steps, morning and evening.</p></div>
+    <div class="features">
+      <div class="feature"><div class="f-icon">1</div><h3>Cleanse</h3><p>Start fresh with a gentle wash.</p><a class="btn btn-small" href="#/product/face-wash" style="margin-top:.7rem">Start Here</a></div>
+      <div class="feature"><div class="f-icon">2</div><h3>Treat</h3><p>Layer your serum under everything else.</p><a class="btn btn-small" href="#/product/face-serum" style="margin-top:.7rem">Add Serum</a></div>
+      <div class="feature"><div class="f-icon">3</div><h3>Moisturise</h3><p>Seal in comfort, face and body.</p><a class="btn btn-small" href="#/product/face-moisturiser" style="margin-top:.7rem">Moisturise</a></div>
+      <div class="feature"><div class="f-icon">4</div><h3>Protect</h3><p>Finish the daytime routine with sunscreen.</p><a class="btn btn-small" href="#/product/sunscreen" style="margin-top:.7rem">Protect</a></div>
+    </div></div></section>
+  ${recentSection()}
   <section class="section band"><div class="wrap">
     <div class="section-head"><span class="eyebrow">Kind Words</span><h2>What Customers Say</h2><p class="note">Sample testimonials — clearly marked placeholders until genuine reviews are collected.</p></div>
     <div class="testimonials">${TESTIMONIALS.map(t => `<div class="testi"><span class="stars">${starsHTML(t.stars)}</span><p>“${t.text}”</p><small>${t.name}</small></div>`).join("")}</div>
   </div></section>
   ${newsletterHTML()}`;
+}
+function recentSection() {
+  const list = store.get("vayora_recent", []).map(byId).filter(Boolean);
+  if (!list.length) return "";
+  return `<section class="section" style="padding-top:0"><div class="wrap">
+    <div class="section-head"><span class="eyebrow">Pick up where you left off</span><h2>Recently Viewed</h2></div>
+    <div class="grid">${list.map(cardHTML).join("")}</div></div></section>`;
 }
 function shopPage(params) {
   const cat = params.category || "all";
@@ -134,18 +160,29 @@ function shopPage(params) {
 }
 function productPage(id) {
   const p = byId(id); if (!p) return `<div class="empty">Product not found. <a href="#/shop">Back to shop</a></div>`;
+  const recent = store.get("vayora_recent", []).filter(x => x !== id); recent.unshift(id);
+  store.set("vayora_recent", recent.slice(0, 4));
   const related = products.filter(x => x.category === p.category && x.id !== p.id).slice(0, 4);
   return `<section class="section"><div class="wrap">
     <p style="margin-bottom:1.4rem"><a href="#/shop">Shop</a> / <a href="#/category/${p.category}">${p.category.replace("-", " ")}</a> / ${p.name}</p>
     <div class="product-layout">
-      <div class="product-art">${packSVG(p, 300)}</div>
+      <div><div class="product-art" id="productArt">${packSVG(p, 300)}</div>
+      <div class="swatches" role="group" aria-label="Packaging tone preview">
+        <span>Pack tone:</span>
+        <button class="swatch active" data-tone="${p.tone}" style="background:${p.tone}" aria-label="Original tone"></button>
+        <button class="swatch" data-tone="#E8DED0" style="background:#E8DED0" aria-label="Soft sand tone"></button>
+        <button class="swatch" data-tone="#C7BBAA" style="background:#C7BBAA" aria-label="Stone beige tone"></button>
+        <button class="swatch" data-tone="#806B59" style="background:#806B59" aria-label="Muted mocha tone"></button>
+      </div></div>
       <div><span class="size">${p.category.replace("-", " ")} · ${p.size}</span>
         <h1 style="font-size:2.4rem;margin:.4rem 0">${p.name}</h1>
         <span class="stars">★★★★★</span> <small class="note">Sample rating — genuine reviews coming soon</small>
         <p class="price" style="font-size:1.5rem;margin:.8rem 0">${money(p.price)}</p>
         <p>${p.short}</p>
         <div class="qty-row"><div class="qty"><button id="qMinus" aria-label="Decrease quantity">−</button><span id="qVal">1</span><button id="qPlus" aria-label="Increase quantity">+</button></div>
-        <button class="btn btn-dark" id="addBtn">Add to Cart</button></div>
+        <button class="btn btn-dark" id="addBtn">Add to Cart</button>
+        <button class="btn" id="wishBtn">${wishlist.includes(p.id) ? "♥ Saved" : "♡ Wishlist"}</button>
+        <button class="btn" id="shareBtn">Share</button></div>
         <p class="note">Cash on Delivery available · Online payment coming soon</p>
         <div class="detail-block"><h3>Description</h3><p>${p.short} Part of the VAYORA everyday skincare range, presented in signature earthy packaging.</p></div>
         <div class="detail-block"><h3>Ingredients</h3><p>${PLACEHOLDER_NOTE}</p></div>
@@ -218,6 +255,10 @@ function cartPage() {
   return `<div class="page-head"><h1>Your Cart</h1></div><section class="section" style="padding-top:2.5rem"><div class="wrap"><div class="two-col">
     <div style="overflow-x:auto"><table class="cart-table"><tr><th>Product</th><th>Price</th><th>Quantity</th><th>Total</th><th></th></tr>${rows}</table></div>
     <div class="summary"><h3 style="margin-bottom:.8rem">Order Summary</h3>
+      ${t.subtotal >= CONFIG.freeDeliveryAbove
+        ? `<p class="note" style="margin-bottom:.6rem">You have unlocked FREE delivery</p>`
+        : `<p class="note" style="margin-bottom:.4rem">Add ${money(CONFIG.freeDeliveryAbove - t.subtotal)} more for FREE delivery</p>
+           <div class="progress"><div style="width:${Math.min(100, Math.round(t.subtotal / CONFIG.freeDeliveryAbove * 100))}%"></div></div>`}
       <div class="row"><span>Subtotal</span><span>${money(t.subtotal)}</span></div>
       <div class="row"><span>Delivery</span><span>${t.delivery === 0 ? "FREE" : money(t.delivery)}</span></div>
       <div class="row total"><span>Total</span><span>${money(t.total)}</span></div>
@@ -244,6 +285,9 @@ function checkoutPage() {
       <label class="radio-row"><input type="radio" name="pay" value="cod" checked><span><strong>Cash on Delivery</strong><br><small>Pay when your order arrives at your door.</small></span></label>
       <label class="radio-row"><input type="radio" name="pay" value="online" disabled><span><strong>Online Payment</strong><br><small>Coming soon — integration ready, will be enabled once a payment provider is connected and tested.</small></span></label>
     </div>
+    <div class="form-card"><h3>Gift Options</h3>
+      <label class="radio-row"><input type="checkbox" id="giftWrap"><span><strong>Gift wrap — ${money(150)}</strong><br><small>Signature VAYORA sand-toned wrapping with a blank gift card.</small></span></label>
+    </div>
     <div class="form-card"><h3>Discount Code</h3><div style="display:flex;gap:.6rem"><input id="discountInput" placeholder="Try VAYORA10" style="flex:1"><button type="button" class="btn" id="applyDiscount">Apply</button></div><p id="discountMsg" class="note" style="margin-top:.5rem"></p></div>
   </div>
   <div class="summary"><h3 style="margin-bottom:.8rem">Your Order</h3>
@@ -254,12 +298,14 @@ function checkoutPage() {
   </div></div></form></div></section>`;
 }
 let appliedDiscount = 0;
+let giftWrapFee = 0;
 function renderSummaryTotals() {
   const el = $("#summaryTotals"); if (!el) return;
-  const t = cartTotals(appliedDiscount);
+  const t = cartTotals(appliedDiscount); t.total += giftWrapFee;
   el.innerHTML = `<div class="row"><span>Subtotal</span><span>${money(t.subtotal)}</span></div>
     ${t.discount ? `<div class="row"><span>Discount</span><span>− ${money(t.discount)}</span></div>` : ""}
     <div class="row"><span>Delivery</span><span>${t.delivery === 0 ? "FREE" : money(t.delivery)}</span></div>
+    ${giftWrapFee ? `<div class="row"><span>Gift wrap</span><span>${money(giftWrapFee)}</span></div>` : ""}
     <div class="row total"><span>Total</span><span>${money(t.total)}</span></div>`;
 }
 function accountPage() {
@@ -279,6 +325,12 @@ function accountPage() {
       <p class="error" id="regError"></p><button class="btn btn-dark" style="margin-top:1rem">Register</button>
       <p class="note">Prototype only: accounts are saved in this browser's local storage, never on a server.</p></form>
   </div></div></section>`;
+}
+function wishlistPage() {
+  const list = wishlist.map(byId).filter(Boolean);
+  if (!list.length) return `<section class="section"><div class="wrap"><div class="empty"><h2>Your wishlist is empty</h2><p style="margin:.8rem 0">Tap “♡ Save” on any product to keep it here.</p><a class="btn btn-dark" href="#/shop">Browse Products</a></div></div></section>`;
+  return `<div class="page-head"><h1>My Wishlist</h1><p>${list.length} saved product${list.length === 1 ? "" : "s"}</p></div>
+  <section class="section" style="padding-top:2.5rem"><div class="wrap"><div class="grid">${list.map(cardHTML).join("")}</div></div></section>`;
 }
 function ordersPage() {
   const orders = store.get("vayora_orders", []);
@@ -330,12 +382,14 @@ function footerHTML() {
 
 /* ---------- Router & wiring ---------- */
 function render() {
-  const hash = location.hash.replace(/^#\/?/, "");
-  const parts = hash.split("/").filter(Boolean);
+  const rawHash = location.hash.replace(/^#\/?/, "");
+  const qIdx = rawHash.indexOf("?");
+  const parts = (qIdx >= 0 ? rawHash.slice(0, qIdx) : rawHash).split("/").filter(Boolean);
+  const query = new URLSearchParams(qIdx >= 0 ? rawHash.slice(qIdx + 1) : "");
   const app = $("#app");
   let html = "", params = {};
   if (!parts.length) html = homePage();
-  else if (parts[0] === "shop") { if (parts[1] && parts[1].startsWith("?")) params.q = decodeURIComponent(parts[1].slice(3)); html = shopPage(params); }
+  else if (parts[0] === "shop") { params.q = query.get("q") || ""; html = shopPage(params); }
   else if (parts[0] === "category") html = shopPage({ category: parts[1] });
   else if (parts[0] === "product") html = productPage(parts[1]);
   else if (parts[0] === "about") html = aboutPage();
@@ -345,15 +399,16 @@ function render() {
   else if (parts[0] === "cart") html = cartPage();
   else if (parts[0] === "checkout") { appliedDiscount = 0; html = checkoutPage(); }
   else if (parts[0] === "account") html = accountPage();
+  else if (parts[0] === "wishlist") html = wishlistPage();
   else if (parts[0] === "orders") html = ordersPage();
-  else if (parts[0] === "track") { const q = (parts[1] || "").replace("?id=", ""); params.id = q ? decodeURIComponent(q) : ""; html = trackPage(params); }
+  else if (parts[0] === "track") { params.id = query.get("id") || ""; html = trackPage(params); }
   else if (parts[0] === "admin") html = adminPage();
   else if (parts[0] === "policy") { const pol = POLICIES[parts[1]] || POLICIES.privacy; html = textPage(pol[0], "VAYORA Skincare", `<p>${pol[1]}</p>`); }
-  else html = homePage();
+  else html = `<section class="section"><div class="wrap"><div class="empty"><h2>Page not found</h2><p style="margin:.8rem 0">That page does not exist in the VAYORA prototype.</p><a class="btn btn-dark" href="#/">Go Home</a> <a class="btn" href="#/shop">Shop Products</a></div></div></section>`;
   app.innerHTML = html;
   $("#siteFooter").innerHTML = footerHTML();
   $("#whatsappFloat").href = "https://wa.me/" + CONFIG.whatsapp;
-  bindAddButtons(app); bindAddButtons($("#siteFooter")); bindNewsletter(app); bindNewsletter($("#siteFooter"));
+  bindAddButtons(app); bindWishButtons(app); bindNewsletter(app); bindNewsletter($("#siteFooter"));
   wire(parts);
   window.scrollTo(0, 0);
 }
@@ -369,6 +424,18 @@ function wire(parts) {
     $("#qPlus").addEventListener("click", () => { qty++; $("#qVal").textContent = qty; });
     $("#qMinus").addEventListener("click", () => { if (qty > 1) qty--; $("#qVal").textContent = qty; });
     $("#addBtn").addEventListener("click", () => addToCart(parts[1], qty));
+    const wb = $("#wishBtn"); if (wb) wb.addEventListener("click", () => toggleWish(parts[1]));
+    const sb = $("#shareBtn");
+    if (sb) sb.addEventListener("click", async () => {
+      const url = location.href;
+      if (navigator.share) { try { await navigator.share({ title: document.title, url }); return; } catch (e) { /* fall through */ } }
+      if (navigator.clipboard) { try { await navigator.clipboard.writeText(url); toast("Product link copied"); return; } catch (e) { /* fall through */ } }
+      toast("Copy this page link from the address bar to share");
+    });
+    document.querySelectorAll("[data-tone]").forEach(b => b.addEventListener("click", () => {
+      document.querySelectorAll("[data-tone]").forEach(x => x.classList.remove("active")); b.classList.add("active");
+      const prod = byId(parts[1]); $("#productArt").innerHTML = packSVG(Object.assign({}, prod, { tone: b.dataset.tone }), 300);
+    }));
   }
   app.querySelectorAll("[data-inc]").forEach(b => b.addEventListener("click", () => { cart.find(c => c.id === b.dataset.inc).qty++; saveCart(); render(); }));
   app.querySelectorAll("[data-dec]").forEach(b => b.addEventListener("click", () => { const l = cart.find(c => c.id === b.dataset.dec); l.qty = Math.max(1, l.qty - 1); saveCart(); render(); }));
@@ -376,7 +443,9 @@ function wire(parts) {
   const cf = $("#contactForm");
   if (cf) cf.addEventListener("submit", e => { e.preventDefault(); const m = store.get("vayora_messages", []); m.push(Object.fromEntries(new FormData(cf))); store.set("vayora_messages", m); cf.reset(); toast("Message sent — we will reply soon"); });
   if (parts[0] === "checkout" && cart.length) {
-    renderSummaryTotals();
+    giftWrapFee = 0; renderSummaryTotals();
+    const gw = $("#giftWrap");
+    if (gw) gw.addEventListener("change", () => { giftWrapFee = gw.checked ? 150 : 0; renderSummaryTotals(); });
     $("#applyDiscount").addEventListener("click", () => {
       const code = $("#discountInput").value.trim().toUpperCase();
       if (CONFIG.discountCodes[code]) { appliedDiscount = CONFIG.discountCodes[code]; $("#discountMsg").textContent = code + " applied — " + appliedDiscount + "% off."; }
@@ -386,7 +455,7 @@ function wire(parts) {
     $("#checkoutForm").addEventListener("submit", e => {
       e.preventDefault();
       const fd = Object.fromEntries(new FormData(e.target));
-      const t = cartTotals(appliedDiscount);
+      const t = cartTotals(appliedDiscount); t.total += giftWrapFee;
       const orders = store.get("vayora_orders", []);
       const order = { id: "VYR-" + (1001 + orders.length), date: new Date().toLocaleDateString("en-GB"), status: "Confirmed",
         items: cart.map(c => ({ name: byId(c.id).name, qty: c.qty, price: byId(c.id).price })), total: t.total, customer: fd };
@@ -438,8 +507,17 @@ $("#burger").addEventListener("click", () => $("#mainNav").classList.toggle("ope
 $("#mainNav").addEventListener("click", () => $("#mainNav").classList.remove("open"));
 $("#searchToggle").addEventListener("click", () => { const b = $("#searchBar"); b.hidden = !b.hidden; if (!b.hidden) $("#searchInput").focus(); });
 function doSearch() { const q = $("#searchInput").value.trim(); if (q) location.hash = "#/shop/?q=" + encodeURIComponent(q); }
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") { $("#mainNav").classList.remove("open"); $("#searchBar").hidden = true; }
+});
 $("#searchGo").addEventListener("click", doSearch);
 $("#searchInput").addEventListener("keydown", e => { if (e.key === "Enter") doSearch(); });
 window.addEventListener("hashchange", render);
 renderCartCount();
 render();
+
+const toTopBtn = document.querySelector("#toTop");
+if (toTopBtn) {
+  window.addEventListener("scroll", () => toTopBtn.classList.toggle("show", window.scrollY > 500));
+  toTopBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+}

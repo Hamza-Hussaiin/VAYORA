@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+# Prototype sitemap — update the domain when the live site launches
+Sitemap: https://hamza-hussaiin.github.io/VAYORA/sitemap.xml
