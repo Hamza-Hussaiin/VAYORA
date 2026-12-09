@@ -200,3 +200,9 @@ table.cart-table{width:100%;border-collapse:collapse;background:#fff;border:1px 
   .card-actions .btn{flex:1 1 42%}
   .card-actions .wish-btn{flex:1 1 42%!important}
 }
+
+/* --- Card actions layout: Add to Cart gets its own full-width row,
+       Details and Save share the row below — the label can never clip --- */
+.card-actions{flex-wrap:wrap}
+.card-actions [data-add]{order:-1;flex:1 1 100%;font-size:.78rem;padding:.65rem .4rem}
+.card-actions .btn:not([data-add]){flex:1 1 40%}
