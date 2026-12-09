@@ -37,7 +37,7 @@ const PRODUCTS = [
   { id: "face-serum", img: "assets/products/face-serum.jpg", name: "Face Serum", category: "face-care", price: 1950, size: "50 ml", shape: "bottle", tone: "#806B59",
     short: "A concentrated step in your routine, layered under moisturiser morning or night.",
     skin: "All skin types (placeholder — confirm before launch)" },
-  { id: "face-toner", img: "assets/products/face-toner.jpg", name: "Face Toner", category: "face-care", price: 1050, size: "150 ml", shape: "bottle", tone: "#C7BBAA",
+  { id: "face-toner", img: "assets/products/face-toner.jpg", name: "Face Toner", category: "face-care", price: 1050, size: "50 ml", shape: "bottle", tone: "#C7BBAA",
     short: "A refreshing toner step after cleansing, before serum and moisturiser.",
     skin: "All skin types (placeholder — confirm before launch)" },
   { id: "sunscreen", img: "assets/products/sunscreen.jpg", name: "Sunscreen", category: "face-care", price: 1550, size: "50 ml", shape: "tube", tone: "#E8DED0",
