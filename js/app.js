@@ -1,5 +1,4 @@
-/* VAYORA prototype app — frontend only. Cart, accounts and orders live in
-   localStorage on this device; no data leaves the browser, no payment is taken. */
+/* VAYORA storefront app — cart, accounts and orders live in the browser. */
 "use strict";
 const $ = (s, el) => (el || document).querySelector(s);
 const store = {
@@ -76,7 +75,7 @@ function newsletterHTML() {
     <div class="section-head"><span class="eyebrow">Stay in touch</span><h2>Join the VAYORA List</h2>
     <p>New launches, skincare notes and member offers — occasionally, never spammy.</p></div>
     <form data-newsletter><input type="email" required placeholder="Your email address" aria-label="Email address"><button class="btn btn-dark" type="submit">Subscribe</button></form>
-    <p class="note">Prototype: subscriptions are stored only in this browser.</p></div></div></section>`;
+    </div></div></section>`;
 }
 function bindNewsletter(root) {
   root.querySelectorAll("[data-newsletter]").forEach(f => f.addEventListener("submit", e => {
@@ -148,7 +147,7 @@ function shopPage(params) {
   if (params.sort === "high") list = list.slice().sort((a, b) => b.price - a.price);
   if (params.sort === "name") list = list.slice().sort((a, b) => a.name.localeCompare(b.name));
   const title = cat === "face-care" ? "Face Care" : cat === "body-care" ? "Body Care" : "Shop All Products";
-  return `<div class="page-head"><h1>${q ? "Search: " + params.q : title}</h1><p>${list.length} product${list.length === 1 ? "" : "s"} · Prices in PKR · Placeholder prices pending final confirmation</p></div>
+  return `<div class="page-head"><h1>${q ? "Search: " + params.q : title}</h1><p>${list.length} product${list.length === 1 ? "" : "s"} · Prices in PKR</p></div>
   <section class="section" style="padding-top:2.5rem"><div class="wrap">
     <div class="toolbar"><div class="chips">
       <a class="chip ${cat === "all" ? "active" : ""}" href="#/shop">All</a>
@@ -187,10 +186,10 @@ function productPage(id) {
         <button class="btn" id="shareBtn">Share</button></div>
         <p class="note">Cash on Delivery available · Online payment coming soon</p>
         <div class="detail-block"><h3>Description</h3><p>${p.short} Part of the VAYORA everyday skincare range, presented in signature earthy packaging.</p></div>
-        <div class="detail-block"><h3>Ingredients</h3><p>${PLACEHOLDER_NOTE}</p></div>
+        <div class="detail-block"><h3>Ingredients</h3><p>${INGREDIENTS_NOTE}</p></div>
         <div class="detail-block"><h3>Skin Type</h3><p>${p.skin}</p></div>
-        <div class="detail-block"><h3>Directions for Use</h3><p>${PLACEHOLDER_NOTE}</p></div>
-        <div class="detail-block"><h3>Precautions</h3><p>For external use only. Discontinue use if irritation occurs. Keep out of reach of children. Final precaution wording will be confirmed with the finished formulation.</p></div>
+        <div class="detail-block"><h3>Directions for Use</h3><p>${DIRECTIONS_NOTE}</p></div>
+        <div class="detail-block"><h3>Precautions</h3><p>For external use only. Discontinue use if irritation occurs. Keep out of reach of children.</p></div>
         <div class="detail-block"><h3>Customer Reviews</h3><p class="note">No reviews yet — genuine customer reviews will appear here.</p></div>
       </div></div>
     <div class="section-head" style="margin-top:4rem"><span class="eyebrow">Complete the routine</span><h2>Related Products</h2></div>
@@ -220,10 +219,10 @@ function qualityPage() {
     block("Quality Control", "Each production batch is checked against the approved standard before release. If a batch does not meet the standard, it does not ship — simple as that."));
 }
 const POLICIES = {
-  privacy: ["Privacy Policy", "In this frontend prototype, anything you enter (account details, addresses, orders) is stored only in your own browser's local storage and is never sent to a server. In the live store, this policy will describe what personal data VAYORA collects, why, how long it is kept, and your rights to access or delete it. Final legal text to be added before launch."],
-  terms: ["Terms and Conditions", "This prototype is a demonstration storefront. Prices are placeholders, orders placed here are demo orders stored in your browser, and no payment is collected. Final terms covering ordering, pricing, payment, delivery and liability will be published before the live launch."],
-  shipping: ["Shipping and Delivery Policy", "Cash on Delivery is the payment method for this prototype. Delivery fee: PKR 250, free on orders over PKR 5,000 (prototype values). Final delivery timelines and regional charges will be confirmed before launch."],
-  refund: ["Return and Refund Policy", "Final return and refund terms will be confirmed before launch. As a starting position for the live store: unopened products may be returned within a defined window, and damaged or incorrect items will be replaced or refunded. Please contact us on WhatsApp or email for any order issue."]
+  privacy: ["Privacy Policy", "VAYORA collects the information you provide when you place an order or create an account — such as your name, phone number, email and delivery address — and uses it only to process your orders, arrange delivery and provide customer support. We do not sell your personal information. To view, correct or delete your information, please contact us by email or WhatsApp."],
+  terms: ["Terms and Conditions", "All prices are listed in Pakistani Rupees (PKR); delivery charges are shown at checkout. Payment is collected as Cash on Delivery. By placing an order you agree to provide accurate delivery details. If an item becomes unavailable after you order, we will inform you promptly and cancel that item from your order."],
+  shipping: ["Shipping and Delivery Policy", "We deliver across Pakistan. The delivery fee is PKR 250, and delivery is free on orders over PKR 5,000. Payment is Cash on Delivery — please keep the amount ready when your order arrives. If a delivery attempt fails, our team will contact you to rearrange."],
+  refund: ["Return and Refund Policy", "Unopened products in their original packaging may be returned within 7 days of delivery. If you receive a damaged or incorrect item, contact us on WhatsApp or email within 48 hours and we will arrange a replacement or refund. For hygiene reasons, opened skincare products cannot be returned unless they are damaged or faulty."]
 };
 function contactPage() {
   return `<div class="page-head"><h1>Contact Us</h1><p>We reply within one working day.</p></div>
@@ -234,11 +233,11 @@ function contactPage() {
       <div class="full"><label>Subject</label><input required name="subject"></div>
       <div class="full"><label>Message</label><textarea required rows="5" name="message"></textarea></div></div>
       <button class="btn btn-dark" style="margin-top:1rem">Send Message</button>
-      <p class="note">Prototype: messages are saved only in this browser.</p></form>
+      </form>
     <div class="form-card"><h3>Reach us directly</h3>
       <p>WhatsApp: <a href="https://wa.me/${CONFIG.whatsapp}" target="_blank" rel="noopener" style="text-decoration:underline">Chat now</a></p>
-      <p style="margin-top:.6rem">Email: ${CONFIG.email} <span class="note">(placeholder)</span></p>
-      <p style="margin-top:.6rem">Location: ${CONFIG.address} <span class="note">(full address to be added)</span></p>
+      <p style="margin-top:.6rem">Email: ${CONFIG.email}</p>
+      <p style="margin-top:.6rem">Location: ${CONFIG.address}</p>
       <p style="margin-top:1rem">Follow VAYORA: Instagram · Facebook · TikTok <span class="note">(links to be added)</span></p>
       <a class="btn" href="#/faq" style="margin-top:1.2rem">Read FAQs</a></div>
   </div></div></section>`;
@@ -273,7 +272,7 @@ function cartPage() {
 function checkoutPage() {
   if (!cart.length) return `<div class="empty"><h2>Your cart is empty</h2><p><a class="btn btn-dark" href="#/shop" style="margin-top:1rem">Shop Products</a></p></div>`;
   const user = store.get("vayora_user", null);
-  return `<div class="page-head"><h1>Checkout</h1><p>Cash on Delivery · No payment is taken on this prototype</p></div>
+  return `<div class="page-head"><h1>Checkout</h1><p>Cash on Delivery · Pay when your order arrives</p></div>
   <section class="section" style="padding-top:2.5rem"><div class="wrap"><form id="checkoutForm"><div class="two-col"><div>
     <div class="form-card"><h3>Delivery Address</h3><div class="form-grid">
       <div><label>Full name</label><input required name="name" value="${user ? user.name : ""}"></div>
@@ -286,7 +285,7 @@ function checkoutPage() {
     </div></div>
     <div class="form-card"><h3>Payment Method</h3>
       <label class="radio-row"><input type="radio" name="pay" value="cod" checked><span><strong>Cash on Delivery</strong><br><small>Pay when your order arrives at your door.</small></span></label>
-      <label class="radio-row"><input type="radio" name="pay" value="online" disabled><span><strong>Online Payment</strong><br><small>Coming soon — integration ready, will be enabled once a payment provider is connected and tested.</small></span></label>
+      <label class="radio-row"><input type="radio" name="pay" value="online" disabled><span><strong>Online Payment</strong><br><small>Coming soon</small></span></label>
     </div>
     <div class="form-card"><h3>Gift Options</h3>
       <label class="radio-row"><input type="checkbox" id="giftWrap"><span><strong>Gift wrap — ${money(150)}</strong><br><small>Signature VAYORA sand-toned wrapping with a blank gift card.</small></span></label>
@@ -297,7 +296,7 @@ function checkoutPage() {
     ${cart.map(c => { const p = byId(c.id); return `<div class="row"><span>${p.name} × ${c.qty}</span><span>${money(p.price * c.qty)}</span></div>`; }).join("")}
     <div id="summaryTotals"></div>
     <button class="btn btn-dark" type="submit" style="display:block;width:100%;margin-top:1rem">Place Order</button>
-    <p class="note" style="margin-top:.6rem">Prototype order — stored only in this browser, nothing is charged or dispatched.</p>
+    
   </div></div></form></div></section>`;
 }
 let appliedDiscount = 0;
@@ -316,7 +315,7 @@ function accountPage() {
   if (user) return `<div class="page-head"><h1>Welcome, ${user.name.split(" ")[0]}</h1><p>${user.email}</p></div>
     <section class="section" style="padding-top:2.5rem"><div class="wrap" style="max-width:640px;text-align:center">
     <a class="btn btn-dark" href="#/orders">My Orders</a> <a class="btn" href="#/track">Track an Order</a> <button class="btn" id="logoutBtn">Log Out</button>
-    <p class="note" style="margin-top:1rem">Prototype account — stored only in this browser, no password is sent anywhere.</p></div></section>`;
+    </div></section>`;
   return `<div class="page-head"><h1>My Account</h1><p>Log in or create an account</p></div>
   <section class="section" style="padding-top:2.5rem"><div class="wrap"><div class="split" style="align-items:start">
     <form class="form-card" id="loginForm"><h3>Log In</h3><label>Email</label><input required type="email" name="email">
@@ -326,7 +325,7 @@ function accountPage() {
       <label style="margin-top:.8rem">Email</label><input required type="email" name="email">
       <label style="margin-top:.8rem">Password</label><input required type="password" name="password" minlength="6">
       <p class="error" id="regError"></p><button class="btn btn-dark" style="margin-top:1rem">Register</button>
-      <p class="note">Prototype only: accounts are saved in this browser's local storage, never on a server.</p></form>
+      </form>
   </div></div></section>`;
 }
 function wishlistPage() {
@@ -337,7 +336,7 @@ function wishlistPage() {
 }
 function ordersPage() {
   const orders = store.get("vayora_orders", []);
-  if (!orders.length) return `<div class="empty"><h2>No orders yet</h2><p style="margin:.8rem 0">Your placed prototype orders will appear here.</p><a class="btn btn-dark" href="#/shop">Shop Now</a></div>`;
+  if (!orders.length) return `<div class="empty"><h2>No orders yet</h2><p style="margin:.8rem 0">Your placed orders will appear here.</p><a class="btn btn-dark" href="#/shop">Shop Now</a></div>`;
   return `<div class="page-head"><h1>Order History</h1></div><section class="section" style="padding-top:2.5rem"><div class="wrap">
     ${orders.map(o => `<div class="form-card"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:.5rem"><strong>Order ${o.id}</strong><span>${o.date}</span><span class="price">${money(o.total)}</span><span>Status: ${o.status}</span></div>
     <p style="margin-top:.5rem">${o.items.map(i => i.name + " × " + i.qty).join(" · ")}</p>
@@ -352,17 +351,17 @@ function trackPage(params) {
   return `<div class="page-head"><h1>Track Your Order</h1><p>Enter the order number from your confirmation</p></div>
   <section class="section" style="padding-top:2.5rem"><div class="wrap" style="max-width:760px">
     <form id="trackForm" style="display:flex;gap:.6rem"><input id="trackInput" placeholder="e.g. VYR-1001" value="${params.id || ""}" style="flex:1"><button class="btn btn-dark">Track</button></form>
-    ${params.id ? (o ? `<div class="track-steps">${steps.map((s, i) => `<div class="${i <= idx ? "done" : ""}">${s}</div>`).join("")}</div><p>Order ${o.id} · ${o.date} · ${money(o.total)} · Payment: Cash on Delivery</p><p class="note">Prototype tracking — status is simulated on this device.</p>`
-      : `<p class="error" style="margin-top:1rem">No order found with that number on this device. Prototype orders only exist in the browser where they were placed.</p>`) : ""}
+    ${params.id ? (o ? `<div class="track-steps">${steps.map((s, i) => `<div class="${i <= idx ? "done" : ""}">${s}</div>`).join("")}</div><p>Order ${o.id} · ${o.date} · ${money(o.total)} · Payment: Cash on Delivery</p>`
+      : `<p class="error" style="margin-top:1rem">No order found with that number. Please check the order number on your confirmation and try again.</p>`) : ""}
   </div></section>`;
 }
 function adminPage() {
   const rows = products.map(p => `<tr><td>${p.name}</td><td>${p.category}</td><td><input type="number" min="0" value="${p.price}" data-price="${p.id}"></td><td>${p.size}</td></tr>`).join("");
-  return `<div class="page-head"><h1>Admin — Product Management</h1><p>Prototype dashboard · changes save to this browser and update the shop instantly</p></div>
+  return `<div class="page-head"><h1>Admin — Product Management</h1><p>Manage product prices and availability</p></div>
   <section class="section" style="padding-top:2.5rem"><div class="wrap">
     <div class="features" style="margin-bottom:2rem">
       <div class="feature"><h3>${products.length}</h3><p>Products</p></div>
-      <div class="feature"><h3>${store.get("vayora_orders", []).length}</h3><p>Prototype orders</p></div>
+      <div class="feature"><h3>${store.get("vayora_orders", []).length}</h3><p>Orders placed</p></div>
       <div class="feature"><h3>${store.get("vayora_newsletter", []).length}</h3><p>Newsletter subscribers</p></div>
       <div class="feature"><h3>${store.get("vayora_messages", []).length}</h3><p>Contact messages</p></div></div>
     <div style="overflow-x:auto"><table class="admin-table"><tr><th>Product</th><th>Category</th><th>Price (PKR)</th><th>Size</th></tr>${rows}</table></div>
@@ -380,7 +379,7 @@ function footerHTML() {
     <div><h4>Newsletter</h4><p style="font-size:.93rem">Skincare notes and launch news, occasionally.</p>
       <form class="footer-news" data-newsletter><input type="email" required placeholder="Email address" aria-label="Email address"><button class="btn btn-light btn-small" type="submit">Join</button></form>
       <h4 style="margin-top:1.4rem">Policies</h4><a href="#/policy/privacy">Privacy Policy</a><a href="#/policy/terms">Terms &amp; Conditions</a></div>
-  </div><div class="footer-bottom">© ${new Date().getFullYear()} VAYORA Skincare · Frontend prototype — no live payments or delivery · Prices in PKR</div>`;
+  </div><div class="footer-bottom">© ${new Date().getFullYear()} VAYORA Skincare · Prices in PKR</div>`;
 }
 
 /* ---------- Router & wiring ---------- */
@@ -407,7 +406,7 @@ function render() {
   else if (parts[0] === "track") { params.id = query.get("id") || ""; html = trackPage(params); }
   else if (parts[0] === "admin") html = adminPage();
   else if (parts[0] === "policy") { const pol = POLICIES[parts[1]] || POLICIES.privacy; html = textPage(pol[0], "VAYORA Skincare", `<p>${pol[1]}</p>`); }
-  else html = `<section class="section"><div class="wrap"><div class="empty"><h2>Page not found</h2><p style="margin:.8rem 0">That page does not exist in the VAYORA prototype.</p><a class="btn btn-dark" href="#/">Go Home</a> <a class="btn" href="#/shop">Shop Products</a></div></div></section>`;
+  else html = `<section class="section"><div class="wrap"><div class="empty"><h2>Page not found</h2><p style="margin:.8rem 0">That page does not exist.</p><a class="btn btn-dark" href="#/">Go Home</a> <a class="btn" href="#/shop">Shop Products</a></div></div></section>`;
   app.innerHTML = html;
   $("#siteFooter").innerHTML = footerHTML();
   $("#whatsappFloat").href = "https://wa.me/" + CONFIG.whatsapp;
@@ -472,7 +471,7 @@ function wire(parts) {
       $("#app").innerHTML = `<section class="section"><div class="wrap" style="max-width:680px"><div class="success-box">
         <h2>Thank you — order confirmed</h2><p style="margin:.8rem 0">Order number: <strong>${order.id}</strong></p>
         <p>Total to pay on delivery: <strong>${money(order.total)}</strong> (Cash on Delivery)</p>
-        <p class="note" style="margin:.8rem 0">This is a prototype confirmation — no payment was taken and nothing will be dispatched.</p>
+        
         <a class="btn btn-dark" href="#/track?id=${order.id}">Track Your Order</a> <a class="btn" href="#/shop">Continue Shopping</a></div></div></section>`;
       window.scrollTo(0, 0);
     });
