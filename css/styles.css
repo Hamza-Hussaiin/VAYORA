@@ -191,3 +191,12 @@ table.cart-table{width:100%;border-collapse:collapse;background:#fff;border:1px 
 
 /* --- Social brand icons --- */
 .socials a svg{width:18px;height:18px;display:block}
+
+/* --- Card actions: never clip the Add to Cart label; wrap on narrow cards --- */
+.card-actions{gap:.35rem}
+.card-actions .btn{font-size:.66rem;letter-spacing:.04em;padding:.52rem .2rem}
+@media (max-width:560px){
+  .card-actions{flex-wrap:wrap}
+  .card-actions .btn{flex:1 1 42%}
+  .card-actions .wish-btn{flex:1 1 42%!important}
+}
