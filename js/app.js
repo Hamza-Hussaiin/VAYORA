@@ -45,7 +45,7 @@ function addToCart(id, qty) {
 function cartTotals(discountPct) {
   const subtotal = cart.reduce((a, c) => a + byId(c.id).price * c.qty, 0);
   const discount = Math.round(subtotal * (discountPct || 0) / 100);
-  const delivery = subtotal === 0 || subtotal - discount >= CONFIG.freeDeliveryAbove ? 0 : CONFIG.deliveryFee;
+  const delivery = subtotal === 0 || subtotal >= CONFIG.freeDeliveryAbove ? 0 : CONFIG.deliveryFee; // threshold is on the pre-discount subtotal, matching the cart progress bar
   return { subtotal, discount, delivery, total: subtotal - discount + delivery };
 }
 function starsHTML(n) { return "★★★★★".slice(0, n) + "☆☆☆☆☆".slice(0, 5 - n); }
