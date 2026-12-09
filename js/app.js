@@ -1,0 +1,445 @@
+/* VAYORA prototype app — frontend only. Cart, accounts and orders live in
+   localStorage on this device; no data leaves the browser, no payment is taken. */
+"use strict";
+const $ = (s, el) => (el || document).querySelector(s);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { localStorage.setItem(k, JSON.stringify(v)); }
+};
+const overrides = store.get("vayora_product_overrides", {});
+const products = PRODUCTS.map(p => Object.assign({}, p, overrides[p.id] || {}));
+const byId = id => products.find(p => p.id === id);
+const money = n => CONFIG.currency + " " + Number(n).toLocaleString("en-PK");
+let cart = store.get("vayora_cart", []); // [{id, qty}]
+
+function packSVG(p, h) {
+  h = h || 170;
+  const t = p.tone, dark = "#57483E";
+  const label = `<rect x="-34" y="6" width="68" height="46" rx="3" fill="#F7F3ED"/><text x="0" y="27" text-anchor="middle" font-family="Georgia" font-size="12" letter-spacing="2" fill="${dark}">VAYORA</text><text x="0" y="42" text-anchor="middle" font-family="Arial" font-size="6.5" letter-spacing="1" fill="#806B59">${p.name.toUpperCase().slice(0, 18)}</text>`;
+  let body = "";
+  if (p.shape === "tube") body = `<path d="M-26 -52 L26 -52 L20 58 Q0 66 -20 58 Z" fill="${t}"/><rect x="-28" y="-64" width="56" height="12" rx="3" fill="${dark}"/>${label}`;
+  else if (p.shape === "jar") body = `<rect x="-40" y="-58" width="80" height="14" rx="6" fill="${dark}"/><path d="M-42 -44 L42 -44 L38 52 Q0 62 -38 52 Z" fill="${t}"/>${label}`;
+  else if (p.shape === "pump") body = `<rect x="-30" y="-46" width="60" height="106" rx="10" fill="${t}"/><rect x="-6" y="-66" width="12" height="22" fill="${dark}"/><path d="M0 -66 L26 -66 L26 -58 L6 -58" fill="${dark}"/>${label}`;
+  else if (p.shape === "stick") body = `<rect x="-20" y="-30" width="40" height="90" rx="8" fill="${t}"/><rect x="-20" y="-52" width="40" height="26" rx="8" fill="${dark}"/><text x="0" y="8" text-anchor="middle" font-family="Georgia" font-size="11" letter-spacing="2" fill="${dark}">VAYORA</text><text x="0" y="24" text-anchor="middle" font-family="Arial" font-size="6" fill="#F7F3ED">LIP BALM</text>`;
+  else body = `<rect x="-27" y="-44" width="54" height="108" rx="9" fill="${t}"/><rect x="-11" y="-64" width="22" height="22" rx="3" fill="${dark}"/>${label}`;
+  return `<svg class="pack" width="${Math.round(h * 0.62)}" height="${h}" viewBox="-60 -80 120 160" role="img" aria-label="${p.name} packaging illustration">${body}</svg>`;
+}
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); setTimeout(() => t.classList.remove("show"), 2400); }
+function saveCart() { store.set("vayora_cart", cart); renderCartCount(); }
+function renderCartCount() { $("#cartCount").textContent = cart.reduce((a, c) => a + c.qty, 0); }
+function addToCart(id, qty) {
+  qty = qty || 1;
+  const line = cart.find(c => c.id === id);
+  if (line) line.qty += qty; else cart.push({ id, qty });
+  saveCart(); toast(byId(id).name + " added to cart");
+}
+function cartTotals(discountPct) {
+  const subtotal = cart.reduce((a, c) => a + byId(c.id).price * c.qty, 0);
+  const discount = Math.round(subtotal * (discountPct || 0) / 100);
+  const delivery = subtotal === 0 || subtotal - discount >= CONFIG.freeDeliveryAbove ? 0 : CONFIG.deliveryFee;
+  return { subtotal, discount, delivery, total: subtotal - discount + delivery };
+}
+function starsHTML(n) { return "★★★★★".slice(0, n) + "☆☆☆☆☆".slice(0, 5 - n); }
+function cardHTML(p) {
+  return `<article class="card">
+    <a class="card-art" href="#/product/${p.id}">${packSVG(p)}</a>
+    <div class="card-body">
+      <span class="size">${p.category.replace("-", " ")} · ${p.size}</span>
+      <h3><a href="#/product/${p.id}">${p.name}</a></h3>
+      <p>${p.short}</p>
+      <span class="price">${money(p.price)}</span>
+      <div class="card-actions">
+        <a class="btn" href="#/product/${p.id}">Details</a>
+        <button class="btn btn-dark" data-add="${p.id}">Add to Cart</button>
+      </div>
+    </div></article>`;
+}
+function bindAddButtons(root) {
+  root.querySelectorAll("[data-add]").forEach(b => b.addEventListener("click", () => addToCart(b.dataset.add)));
+}
+function newsletterHTML() {
+  return `<section class="section"><div class="wrap"><div class="newsletter">
+    <div class="section-head"><span class="eyebrow">Stay in touch</span><h2>Join the VAYORA List</h2>
+    <p>New launches, skincare notes and member offers — occasionally, never spammy.</p></div>
+    <form data-newsletter><input type="email" required placeholder="Your email address" aria-label="Email address"><button class="btn btn-dark" type="submit">Subscribe</button></form>
+    <p class="note">Prototype: subscriptions are stored only in this browser.</p></div></div></section>`;
+}
+function bindNewsletter(root) {
+  root.querySelectorAll("[data-newsletter]").forEach(f => f.addEventListener("submit", e => {
+    e.preventDefault();
+    const list = store.get("vayora_newsletter", []); list.push(f.querySelector("input").value); store.set("vayora_newsletter", list);
+    f.reset(); toast("Thank you for subscribing to VAYORA");
+  }));
+}
+
+/* ---------- Pages ---------- */
+function homePage() {
+  const featured = products.slice(0, 8);
+  return `
+  <section class="hero"><div class="hero-inner">
+    <div><span class="eyebrow" style="letter-spacing:.35em;text-transform:uppercase;color:var(--mocha);font-weight:500">VAYORA Skincare · Pakistan</span>
+    <h1>Confidence Begins with <em>Skincare.</em></h1>
+    <p>VAYORA brings everyday luxury to your daily routine — thoughtfully developed skincare, elegant packaging and honest quality, made to be accessible.</p>
+    <a class="btn btn-dark" href="#/shop">Shop Now</a> <a class="btn" href="#/about">Our Story</a></div>
+    <div class="hero-art">${packSVG(products[6], 230)}${packSVG(products[3], 190)}${packSVG(products[8], 205)}</div>
+  </div></section>
+  <section class="section"><div class="wrap">
+    <div class="section-head"><span class="eyebrow">The Collection</span><h2>Featured Products</h2><p>Twelve everyday essentials, one calm and consistent routine.</p></div>
+    <div class="grid">${featured.map(cardHTML).join("")}</div>
+    <div style="text-align:center;margin-top:2rem"><a class="btn" href="#/shop">View All Products</a></div>
+  </div></section>
+  <section class="section band"><div class="wrap"><div class="split">
+    <div><span class="eyebrow" style="letter-spacing:.3em;text-transform:uppercase;color:var(--mocha);font-weight:500">Our Philosophy</span>
+    <h2 style="font-size:2rem;margin:.6rem 0 1rem">Everyday luxury, honestly made</h2>
+    <p>We believe good skincare should feel like a quiet ritual, not a complicated project. VAYORA products are developed with carefully selected ingredients, consistent quality standards and packaging that earns its place on your shelf.</p>
+    <p style="margin-top:.8rem">Premium, but approachable — that is the balance we formulate for.</p>
+    <a class="btn btn-dark" href="#/quality" style="margin-top:1.2rem">Ingredients &amp; Quality</a></div>
+    <div class="hero-art">${packSVG(products[1], 210)}${packSVG(products[4], 230)}</div>
+  </div></div></section>
+  <section class="section"><div class="wrap">
+    <div class="section-head"><span class="eyebrow">Why VAYORA</span><h2>Why Choose VAYORA</h2></div>
+    <div class="features">
+      <div class="feature"><div class="f-icon">✦</div><h3>Accessible Luxury</h3><p>Premium look, feel and care — priced for everyday Pakistan.</p></div>
+      <div class="feature"><div class="f-icon">❧</div><h3>Thoughtful Formulation</h3><p>Carefully selected ingredients and consistent quality checks on every batch.</p></div>
+      <div class="feature"><div class="f-icon">⬡</div><h3>Simple Routines</h3><p>A complete, easy-to-follow range — cleanse, treat, moisturise, protect.</p></div>
+      <div class="feature"><div class="f-icon">✆</div><h3>Local Support</h3><p>Real help on WhatsApp and email, from a Pakistani brand that listens.</p></div>
+    </div></div></section>
+  <section class="section band"><div class="wrap">
+    <div class="section-head"><span class="eyebrow">Kind Words</span><h2>What Customers Say</h2><p class="note">Sample testimonials — clearly marked placeholders until genuine reviews are collected.</p></div>
+    <div class="testimonials">${TESTIMONIALS.map(t => `<div class="testi"><span class="stars">${starsHTML(t.stars)}</span><p>“${t.text}”</p><small>${t.name}</small></div>`).join("")}</div>
+  </div></section>
+  ${newsletterHTML()}`;
+}
+function shopPage(params) {
+  const cat = params.category || "all";
+  const q = (params.q || "").toLowerCase();
+  let list = products.filter(p => (cat === "all" || p.category === cat) && (!q || (p.name + " " + p.short).toLowerCase().includes(q)));
+  if (params.sort === "low") list = list.slice().sort((a, b) => a.price - b.price);
+  if (params.sort === "high") list = list.slice().sort((a, b) => b.price - a.price);
+  if (params.sort === "name") list = list.slice().sort((a, b) => a.name.localeCompare(b.name));
+  const title = cat === "face-care" ? "Face Care" : cat === "body-care" ? "Body Care" : "Shop All Products";
+  return `<div class="page-head"><h1>${q ? "Search: " + params.q : title}</h1><p>${list.length} product${list.length === 1 ? "" : "s"} · Prices in PKR · Placeholder prices pending final confirmation</p></div>
+  <section class="section" style="padding-top:2.5rem"><div class="wrap">
+    <div class="toolbar"><div class="chips">
+      <a class="chip ${cat === "all" ? "active" : ""}" href="#/shop">All</a>
+      <a class="chip ${cat === "face-care" ? "active" : ""}" href="#/category/face-care">Face Care</a>
+      <a class="chip ${cat === "body-care" ? "active" : ""}" href="#/category/body-care">Body Care</a></div>
+      <span style="flex:1"></span>
+      <label style="margin:0">Sort <select id="sortSel">
+        <option value="">Featured</option><option value="low" ${params.sort === "low" ? "selected" : ""}>Price: Low to High</option>
+        <option value="high" ${params.sort === "high" ? "selected" : ""}>Price: High to Low</option>
+        <option value="name" ${params.sort === "name" ? "selected" : ""}>Name A–Z</option></select></label></div>
+    ${list.length ? `<div class="grid">${list.map(cardHTML).join("")}</div>` : `<div class="empty">No products match your search. <a href="#/shop" style="text-decoration:underline">Browse all products</a></div>`}
+  </div></section>`;
+}
+function productPage(id) {
+  const p = byId(id); if (!p) return `<div class="empty">Product not found. <a href="#/shop">Back to shop</a></div>`;
+  const related = products.filter(x => x.category === p.category && x.id !== p.id).slice(0, 4);
+  return `<section class="section"><div class="wrap">
+    <p style="margin-bottom:1.4rem"><a href="#/shop">Shop</a> / <a href="#/category/${p.category}">${p.category.replace("-", " ")}</a> / ${p.name}</p>
+    <div class="product-layout">
+      <div class="product-art">${packSVG(p, 300)}</div>
+      <div><span class="size">${p.category.replace("-", " ")} · ${p.size}</span>
+        <h1 style="font-size:2.4rem;margin:.4rem 0">${p.name}</h1>
+        <span class="stars">★★★★★</span> <small class="note">Sample rating — genuine reviews coming soon</small>
+        <p class="price" style="font-size:1.5rem;margin:.8rem 0">${money(p.price)}</p>
+        <p>${p.short}</p>
+        <div class="qty-row"><div class="qty"><button id="qMinus" aria-label="Decrease quantity">−</button><span id="qVal">1</span><button id="qPlus" aria-label="Increase quantity">+</button></div>
+        <button class="btn btn-dark" id="addBtn">Add to Cart</button></div>
+        <p class="note">Cash on Delivery available · Online payment coming soon</p>
+        <div class="detail-block"><h3>Description</h3><p>${p.short} Part of the VAYORA everyday skincare range, presented in signature earthy packaging.</p></div>
+        <div class="detail-block"><h3>Ingredients</h3><p>${PLACEHOLDER_NOTE}</p></div>
+        <div class="detail-block"><h3>Skin Type</h3><p>${p.skin}</p></div>
+        <div class="detail-block"><h3>Directions for Use</h3><p>${PLACEHOLDER_NOTE}</p></div>
+        <div class="detail-block"><h3>Precautions</h3><p>For external use only. Discontinue use if irritation occurs. Keep out of reach of children. Final precaution wording will be confirmed with the finished formulation.</p></div>
+        <div class="detail-block"><h3>Customer Reviews</h3><p class="note">Sample reviews will appear here until genuine customer reviews are available.</p></div>
+      </div></div>
+    <div class="section-head" style="margin-top:4rem"><span class="eyebrow">Complete the routine</span><h2>Related Products</h2></div>
+    <div class="grid">${related.map(cardHTML).join("")}</div>
+  </div></section>`;
+}
+function textPage(title, sub, body) {
+  return `<div class="page-head"><h1>${title}</h1><p>${sub}</p></div><section class="section" style="padding-top:2.5rem"><div class="wrap" style="max-width:820px">${body}</div></section>`;
+}
+function aboutPage() {
+  const block = (h, t) => `<div class="detail-block"><h3 style="font-size:1.4rem">${h}</h3><p>${t}</p></div>`;
+  return textPage("About VAYORA", "Confidence Begins with Skincare.",
+    block("Our Story", "VAYORA is a Pakistani skincare and personal care brand created to make quality skincare accessible. We saw a gap between expensive imported products and everyday local options — so we set out to build a range that feels international in quality and design, while staying honest in price.") +
+    block("Our Mission", "To help men and women across Pakistan care for their skin with confidence, through thoughtfully developed formulations and consistent quality standards.") +
+    block("Our Vision", "To become a trusted household skincare name — a brand people recognise for elegance, honesty and everyday luxury.") +
+    block("Our Values", "Quality without compromise · Honesty in every claim · Elegance in design · Accessibility in price · Respect for our customers' trust.") +
+    block("Our Commitment to Quality", "Every VAYORA product goes through careful ingredient selection, formulation review and quality control before it reaches your shelf. We only publish claims we can stand behind — where details are still being finalised, we say so plainly."));
+}
+function qualityPage() {
+  const block = (h, t) => `<div class="detail-block"><h3 style="font-size:1.4rem">${h}</h3><p>${t}</p></div>`;
+  return textPage("Ingredients & Quality", "How we choose, test and check what goes into every VAYORA product.",
+    block("Ingredient Selection", "Ingredients are selected for their role in the formulation, their compatibility with the other components, and their suitability for everyday use. Final ingredient lists (INCI) will be published on each product page once formulations are locked.") +
+    block("Formulation Approach", "We develop products as complete routines — cleansers, treatments, moisturisers and protection that work together without unnecessary steps or exaggerated promises.") +
+    block("Product Testing", "Products undergo internal quality and stability checks during development. We do not claim clinical testing, laboratory approval or certifications unless they have actually been obtained — any such credential will be named specifically when it exists.") +
+    block("Packaging Compatibility", "Packaging is chosen and checked for compatibility with each formulation, and for protecting the product through storage and delivery in Pakistani conditions.") +
+    block("Quality Control", "Each production batch is checked against the approved standard before release. If a batch does not meet the standard, it does not ship — simple as that."));
+}
+const POLICIES = {
+  privacy: ["Privacy Policy", "In this frontend prototype, anything you enter (account details, addresses, orders) is stored only in your own browser's local storage and is never sent to a server. In the live store, this policy will describe what personal data VAYORA collects, why, how long it is kept, and your rights to access or delete it. Final legal text to be added before launch."],
+  terms: ["Terms and Conditions", "This prototype is a demonstration storefront. Prices are placeholders, orders placed here are demo orders stored in your browser, and no payment is collected. Final terms covering ordering, pricing, payment, delivery and liability will be published before the live launch."],
+  shipping: ["Shipping and Delivery Policy", "Cash on Delivery is the payment method for this prototype. Delivery fee: PKR 250, free on orders over PKR 5,000 (prototype values). Final delivery timelines and regional charges will be confirmed before launch."],
+  refund: ["Return and Refund Policy", "Final return and refund terms will be confirmed before launch. As a starting position for the live store: unopened products may be returned within a defined window, and damaged or incorrect items will be replaced or refunded. Please contact us on WhatsApp or email for any order issue."]
+};
+function contactPage() {
+  return `<div class="page-head"><h1>Contact Us</h1><p>We reply within one working day.</p></div>
+  <section class="section" style="padding-top:2.5rem"><div class="wrap"><div class="two-col">
+    <form class="form-card" id="contactForm"><h3>Send a message</h3>
+      <div class="form-grid"><div><label>Your name</label><input required name="name"></div>
+      <div><label>Email</label><input required type="email" name="email"></div>
+      <div class="full"><label>Subject</label><input required name="subject"></div>
+      <div class="full"><label>Message</label><textarea required rows="5" name="message"></textarea></div></div>
+      <button class="btn btn-dark" style="margin-top:1rem">Send Message</button>
+      <p class="note">Prototype: messages are saved only in this browser.</p></form>
+    <div class="form-card"><h3>Reach us directly</h3>
+      <p>WhatsApp: <a href="https://wa.me/${CONFIG.whatsapp}" target="_blank" rel="noopener" style="text-decoration:underline">Chat now</a></p>
+      <p style="margin-top:.6rem">Email: ${CONFIG.email} <span class="note">(placeholder)</span></p>
+      <p style="margin-top:.6rem">Location: ${CONFIG.address} <span class="note">(full address to be added)</span></p>
+      <p style="margin-top:1rem">Follow VAYORA: Instagram · Facebook · TikTok <span class="note">(links to be added)</span></p>
+      <a class="btn" href="#/faq" style="margin-top:1.2rem">Read FAQs</a></div>
+  </div></div></section>`;
+}
+function faqPage() {
+  return textPage("Frequently Asked Questions", "Quick answers about ordering, delivery and products.",
+    FAQS.map(f => `<div class="detail-block"><h3 style="font-size:1.2rem">${f.q}</h3><p>${f.a}</p></div>`).join(""));
+}
+function cartPage() {
+  if (!cart.length) return `<section class="section"><div class="wrap"><div class="empty"><h2>Your cart is empty</h2><p style="margin:.8rem 0">Beautiful skin starts with a first step.</p><a class="btn btn-dark" href="#/shop">Start Shopping</a></div></div></section>`;
+  const t = cartTotals(0);
+  const rows = cart.map(c => { const p = byId(c.id); return `<tr>
+    <td>${packSVG(p, 64)} <strong>${p.name}</strong><br><span class="size">${p.size}</span></td>
+    <td>${money(p.price)}</td><td><div class="qty"><button data-dec="${p.id}">−</button><span>${c.qty}</span><button data-inc="${p.id}">+</button></div></td>
+    <td><strong>${money(p.price * c.qty)}</strong></td>
+    <td><button class="icon-btn" data-remove="${p.id}" aria-label="Remove ${p.name}">✕</button></td></tr>`; }).join("");
+  return `<div class="page-head"><h1>Your Cart</h1></div><section class="section" style="padding-top:2.5rem"><div class="wrap"><div class="two-col">
+    <div style="overflow-x:auto"><table class="cart-table"><tr><th>Product</th><th>Price</th><th>Quantity</th><th>Total</th><th></th></tr>${rows}</table></div>
+    <div class="summary"><h3 style="margin-bottom:.8rem">Order Summary</h3>
+      <div class="row"><span>Subtotal</span><span>${money(t.subtotal)}</span></div>
+      <div class="row"><span>Delivery</span><span>${t.delivery === 0 ? "FREE" : money(t.delivery)}</span></div>
+      <div class="row total"><span>Total</span><span>${money(t.total)}</span></div>
+      <p class="note">Add a discount code at checkout. Free delivery over ${money(CONFIG.freeDeliveryAbove)}.</p>
+      <a class="btn btn-dark" href="#/checkout" style="display:block;margin-top:1rem">Proceed to Checkout</a>
+      <a class="btn" href="#/shop" style="display:block;margin-top:.6rem">Continue Shopping</a></div>
+  </div></div></section>`;
+}
+function checkoutPage() {
+  if (!cart.length) return `<div class="empty"><h2>Your cart is empty</h2><p><a class="btn btn-dark" href="#/shop" style="margin-top:1rem">Shop Products</a></p></div>`;
+  const user = store.get("vayora_user", null);
+  return `<div class="page-head"><h1>Checkout</h1><p>Cash on Delivery · No payment is taken on this prototype</p></div>
+  <section class="section" style="padding-top:2.5rem"><div class="wrap"><form id="checkoutForm"><div class="two-col"><div>
+    <div class="form-card"><h3>Delivery Address</h3><div class="form-grid">
+      <div><label>Full name</label><input required name="name" value="${user ? user.name : ""}"></div>
+      <div><label>Phone (WhatsApp)</label><input required name="phone" pattern="[0-9+ -]{10,16}" title="Enter a valid phone number"></div>
+      <div class="full"><label>Email</label><input required type="email" name="email" value="${user ? user.email : ""}"></div>
+      <div class="full"><label>Street address</label><input required name="address"></div>
+      <div><label>City</label><input required name="city"></div>
+      <div><label>Postal code (optional)</label><input name="postal"></div>
+      <div class="full"><label>Order notes (optional)</label><textarea rows="2" name="notes"></textarea></div>
+    </div></div>
+    <div class="form-card"><h3>Payment Method</h3>
+      <label class="radio-row"><input type="radio" name="pay" value="cod" checked><span><strong>Cash on Delivery</strong><br><small>Pay when your order arrives at your door.</small></span></label>
+      <label class="radio-row"><input type="radio" name="pay" value="online" disabled><span><strong>Online Payment</strong><br><small>Coming soon — integration ready, will be enabled once a payment provider is connected and tested.</small></span></label>
+    </div>
+    <div class="form-card"><h3>Discount Code</h3><div style="display:flex;gap:.6rem"><input id="discountInput" placeholder="Try VAYORA10" style="flex:1"><button type="button" class="btn" id="applyDiscount">Apply</button></div><p id="discountMsg" class="note" style="margin-top:.5rem"></p></div>
+  </div>
+  <div class="summary"><h3 style="margin-bottom:.8rem">Your Order</h3>
+    ${cart.map(c => { const p = byId(c.id); return `<div class="row"><span>${p.name} × ${c.qty}</span><span>${money(p.price * c.qty)}</span></div>`; }).join("")}
+    <div id="summaryTotals"></div>
+    <button class="btn btn-dark" type="submit" style="display:block;width:100%;margin-top:1rem">Place Order</button>
+    <p class="note" style="margin-top:.6rem">Prototype order — stored only in this browser, nothing is charged or dispatched.</p>
+  </div></div></form></div></section>`;
+}
+let appliedDiscount = 0;
+function renderSummaryTotals() {
+  const el = $("#summaryTotals"); if (!el) return;
+  const t = cartTotals(appliedDiscount);
+  el.innerHTML = `<div class="row"><span>Subtotal</span><span>${money(t.subtotal)}</span></div>
+    ${t.discount ? `<div class="row"><span>Discount</span><span>− ${money(t.discount)}</span></div>` : ""}
+    <div class="row"><span>Delivery</span><span>${t.delivery === 0 ? "FREE" : money(t.delivery)}</span></div>
+    <div class="row total"><span>Total</span><span>${money(t.total)}</span></div>`;
+}
+function accountPage() {
+  const user = store.get("vayora_user", null);
+  if (user) return `<div class="page-head"><h1>Welcome, ${user.name.split(" ")[0]}</h1><p>${user.email}</p></div>
+    <section class="section" style="padding-top:2.5rem"><div class="wrap" style="max-width:640px;text-align:center">
+    <a class="btn btn-dark" href="#/orders">My Orders</a> <a class="btn" href="#/track">Track an Order</a> <button class="btn" id="logoutBtn">Log Out</button>
+    <p class="note" style="margin-top:1rem">Prototype account — stored only in this browser, no password is sent anywhere.</p></div></section>`;
+  return `<div class="page-head"><h1>My Account</h1><p>Log in or create an account</p></div>
+  <section class="section" style="padding-top:2.5rem"><div class="wrap"><div class="split" style="align-items:start">
+    <form class="form-card" id="loginForm"><h3>Log In</h3><label>Email</label><input required type="email" name="email">
+      <label style="margin-top:.8rem">Password</label><input required type="password" name="password" minlength="6">
+      <p class="error" id="loginError"></p><button class="btn btn-dark" style="margin-top:1rem">Log In</button></form>
+    <form class="form-card" id="registerForm"><h3>Create Account</h3><label>Full name</label><input required name="name">
+      <label style="margin-top:.8rem">Email</label><input required type="email" name="email">
+      <label style="margin-top:.8rem">Password</label><input required type="password" name="password" minlength="6">
+      <p class="error" id="regError"></p><button class="btn btn-dark" style="margin-top:1rem">Register</button>
+      <p class="note">Prototype only: accounts are saved in this browser's local storage, never on a server.</p></form>
+  </div></div></section>`;
+}
+function ordersPage() {
+  const orders = store.get("vayora_orders", []);
+  if (!orders.length) return `<div class="empty"><h2>No orders yet</h2><p style="margin:.8rem 0">Your placed prototype orders will appear here.</p><a class="btn btn-dark" href="#/shop">Shop Now</a></div>`;
+  return `<div class="page-head"><h1>Order History</h1></div><section class="section" style="padding-top:2.5rem"><div class="wrap">
+    ${orders.map(o => `<div class="form-card"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:.5rem"><strong>Order ${o.id}</strong><span>${o.date}</span><span class="price">${money(o.total)}</span><span>Status: ${o.status}</span></div>
+    <p style="margin-top:.5rem">${o.items.map(i => i.name + " × " + i.qty).join(" · ")}</p>
+    <a class="btn btn-small" href="#/track?id=${o.id}" style="margin-top:.6rem">Track Order</a></div>`).join("")}
+  </div></section>`;
+}
+function trackPage(params) {
+  const orders = store.get("vayora_orders", []);
+  const o = orders.find(x => x.id === (params.id || "").toUpperCase());
+  const steps = ["Order Placed", "Confirmed", "Packed", "Shipped", "Delivered"];
+  const idx = o ? Math.max(0, steps.indexOf(o.status)) : -1;
+  return `<div class="page-head"><h1>Track Your Order</h1><p>Enter the order number from your confirmation</p></div>
+  <section class="section" style="padding-top:2.5rem"><div class="wrap" style="max-width:760px">
+    <form id="trackForm" style="display:flex;gap:.6rem"><input id="trackInput" placeholder="e.g. VYR-1001" value="${params.id || ""}" style="flex:1"><button class="btn btn-dark">Track</button></form>
+    ${params.id ? (o ? `<div class="track-steps">${steps.map((s, i) => `<div class="${i <= idx ? "done" : ""}">${s}</div>`).join("")}</div><p>Order ${o.id} · ${o.date} · ${money(o.total)} · Payment: Cash on Delivery</p><p class="note">Prototype tracking — status is simulated on this device.</p>`
+      : `<p class="error" style="margin-top:1rem">No order found with that number on this device. Prototype orders only exist in the browser where they were placed.</p>`) : ""}
+  </div></section>`;
+}
+function adminPage() {
+  const rows = products.map(p => `<tr><td>${p.name}</td><td>${p.category}</td><td><input type="number" min="0" value="${p.price}" data-price="${p.id}"></td><td>${p.size}</td></tr>`).join("");
+  return `<div class="page-head"><h1>Admin — Product Management</h1><p>Prototype dashboard · changes save to this browser and update the shop instantly</p></div>
+  <section class="section" style="padding-top:2.5rem"><div class="wrap">
+    <div class="features" style="margin-bottom:2rem">
+      <div class="feature"><h3>${products.length}</h3><p>Products</p></div>
+      <div class="feature"><h3>${store.get("vayora_orders", []).length}</h3><p>Prototype orders</p></div>
+      <div class="feature"><h3>${store.get("vayora_newsletter", []).length}</h3><p>Newsletter subscribers</p></div>
+      <div class="feature"><h3>${store.get("vayora_messages", []).length}</h3><p>Contact messages</p></div></div>
+    <div style="overflow-x:auto"><table class="admin-table"><tr><th>Product</th><th>Category</th><th>Price (PKR)</th><th>Size</th></tr>${rows}</table></div>
+    <button class="btn btn-dark" id="savePrices" style="margin-top:1.2rem">Save Prices</button>
+    <button class="btn" id="resetPrices" style="margin-top:1.2rem">Reset to Defaults</button>
+    <p class="note" style="margin-top:.8rem">For the live store this page will sit behind a secure login with a real database. Product names, descriptions and images are edited in js/data.js — one place updates the whole site.</p>
+  </div></section>`;
+}
+function footerHTML() {
+  return `<div class="footer-grid">
+    <div><div class="footer-logo">VAYORA</div><p style="margin-top:.7rem;font-size:.93rem">Accessible luxury skincare from Pakistan. Confidence begins with skincare.</p>
+      <div class="socials"><a href="#" aria-label="Instagram">IG</a><a href="#" aria-label="Facebook">FB</a><a href="#" aria-label="TikTok">TT</a><a href="https://wa.me/${CONFIG.whatsapp}" target="_blank" rel="noopener" aria-label="WhatsApp">WA</a></div></div>
+    <div><h4>Quick Links</h4><a href="#/">Home</a><a href="#/shop">Shop</a><a href="#/category/face-care">Face Care</a><a href="#/category/body-care">Body Care</a><a href="#/about">About Us</a><a href="#/quality">Ingredients &amp; Quality</a></div>
+    <div><h4>Customer Support</h4><a href="#/contact">Contact Us</a><a href="#/faq">FAQs</a><a href="#/track">Track Order</a><a href="#/orders">Order History</a><a href="#/policy/shipping">Shipping &amp; Delivery</a><a href="#/policy/refund">Return &amp; Refund</a></div>
+    <div><h4>Newsletter</h4><p style="font-size:.93rem">Skincare notes and launch news, occasionally.</p>
+      <form class="footer-news" data-newsletter><input type="email" required placeholder="Email address" aria-label="Email address"><button class="btn btn-light btn-small" type="submit">Join</button></form>
+      <h4 style="margin-top:1.4rem">Policies</h4><a href="#/policy/privacy">Privacy Policy</a><a href="#/policy/terms">Terms &amp; Conditions</a></div>
+  </div><div class="footer-bottom">© ${new Date().getFullYear()} VAYORA Skincare · Frontend prototype — no live payments or delivery · Prices in PKR</div>`;
+}
+
+/* ---------- Router & wiring ---------- */
+function render() {
+  const hash = location.hash.replace(/^#\/?/, "");
+  const parts = hash.split("/").filter(Boolean);
+  const app = $("#app");
+  let html = "", params = {};
+  if (!parts.length) html = homePage();
+  else if (parts[0] === "shop") { if (parts[1] && parts[1].startsWith("?")) params.q = decodeURIComponent(parts[1].slice(3)); html = shopPage(params); }
+  else if (parts[0] === "category") html = shopPage({ category: parts[1] });
+  else if (parts[0] === "product") html = productPage(parts[1]);
+  else if (parts[0] === "about") html = aboutPage();
+  else if (parts[0] === "quality") html = qualityPage();
+  else if (parts[0] === "contact") html = contactPage();
+  else if (parts[0] === "faq") html = faqPage();
+  else if (parts[0] === "cart") html = cartPage();
+  else if (parts[0] === "checkout") { appliedDiscount = 0; html = checkoutPage(); }
+  else if (parts[0] === "account") html = accountPage();
+  else if (parts[0] === "orders") html = ordersPage();
+  else if (parts[0] === "track") { const q = (parts[1] || "").replace("?id=", ""); params.id = q ? decodeURIComponent(q) : ""; html = trackPage(params); }
+  else if (parts[0] === "admin") html = adminPage();
+  else if (parts[0] === "policy") { const pol = POLICIES[parts[1]] || POLICIES.privacy; html = textPage(pol[0], "VAYORA Skincare", `<p>${pol[1]}</p>`); }
+  else html = homePage();
+  app.innerHTML = html;
+  $("#siteFooter").innerHTML = footerHTML();
+  $("#whatsappFloat").href = "https://wa.me/" + CONFIG.whatsapp;
+  bindAddButtons(app); bindAddButtons($("#siteFooter")); bindNewsletter(app); bindNewsletter($("#siteFooter"));
+  wire(parts);
+  window.scrollTo(0, 0);
+}
+function wire(parts) {
+  const app = $("#app");
+  const sortSel = $("#sortSel");
+  if (sortSel) sortSel.addEventListener("change", () => {
+    const base = parts[0] === "category" ? "#/category/" + parts[1] : "#/shop";
+    location.hash = base; sessionStorage.setItem("vayora_sort", sortSel.value); applySort(sortSel.value);
+  });
+  if (parts[0] === "product") {
+    let qty = 1;
+    $("#qPlus").addEventListener("click", () => { qty++; $("#qVal").textContent = qty; });
+    $("#qMinus").addEventListener("click", () => { if (qty > 1) qty--; $("#qVal").textContent = qty; });
+    $("#addBtn").addEventListener("click", () => addToCart(parts[1], qty));
+  }
+  app.querySelectorAll("[data-inc]").forEach(b => b.addEventListener("click", () => { cart.find(c => c.id === b.dataset.inc).qty++; saveCart(); render(); }));
+  app.querySelectorAll("[data-dec]").forEach(b => b.addEventListener("click", () => { const l = cart.find(c => c.id === b.dataset.dec); l.qty = Math.max(1, l.qty - 1); saveCart(); render(); }));
+  app.querySelectorAll("[data-remove]").forEach(b => b.addEventListener("click", () => { cart = cart.filter(c => c.id !== b.dataset.remove); saveCart(); render(); }));
+  const cf = $("#contactForm");
+  if (cf) cf.addEventListener("submit", e => { e.preventDefault(); const m = store.get("vayora_messages", []); m.push(Object.fromEntries(new FormData(cf))); store.set("vayora_messages", m); cf.reset(); toast("Message sent — we will reply soon"); });
+  if (parts[0] === "checkout" && cart.length) {
+    renderSummaryTotals();
+    $("#applyDiscount").addEventListener("click", () => {
+      const code = $("#discountInput").value.trim().toUpperCase();
+      if (CONFIG.discountCodes[code]) { appliedDiscount = CONFIG.discountCodes[code]; $("#discountMsg").textContent = code + " applied — " + appliedDiscount + "% off."; }
+      else { appliedDiscount = 0; $("#discountMsg").textContent = "Code not recognised. Try VAYORA10."; }
+      renderSummaryTotals();
+    });
+    $("#checkoutForm").addEventListener("submit", e => {
+      e.preventDefault();
+      const fd = Object.fromEntries(new FormData(e.target));
+      const t = cartTotals(appliedDiscount);
+      const orders = store.get("vayora_orders", []);
+      const order = { id: "VYR-" + (1001 + orders.length), date: new Date().toLocaleDateString("en-GB"), status: "Confirmed",
+        items: cart.map(c => ({ name: byId(c.id).name, qty: c.qty, price: byId(c.id).price })), total: t.total, customer: fd };
+      orders.unshift(order); store.set("vayora_orders", orders);
+      cart = []; saveCart();
+      $("#app").innerHTML = `<section class="section"><div class="wrap" style="max-width:680px"><div class="success-box">
+        <h2>Thank you — order confirmed</h2><p style="margin:.8rem 0">Order number: <strong>${order.id}</strong></p>
+        <p>Total to pay on delivery: <strong>${money(order.total)}</strong> (Cash on Delivery)</p>
+        <p class="note" style="margin:.8rem 0">This is a prototype confirmation — no payment was taken and nothing will be dispatched.</p>
+        <a class="btn btn-dark" href="#/track?id=${order.id}">Track Your Order</a> <a class="btn" href="#/shop">Continue Shopping</a></div></div></section>`;
+      window.scrollTo(0, 0);
+    });
+  }
+  const lf = $("#loginForm"), rf = $("#registerForm");
+  if (rf) rf.addEventListener("submit", e => {
+    e.preventDefault(); const fd = Object.fromEntries(new FormData(rf));
+    const users = store.get("vayora_users", []);
+    if (users.some(u => u.email === fd.email)) { $("#regError").textContent = "An account with this email already exists. Please log in."; return; }
+    users.push(fd); store.set("vayora_users", users); store.set("vayora_user", { name: fd.name, email: fd.email });
+    toast("Account created — welcome to VAYORA"); render();
+  });
+  if (lf) lf.addEventListener("submit", e => {
+    e.preventDefault(); const fd = Object.fromEntries(new FormData(lf));
+    const u = store.get("vayora_users", []).find(x => x.email === fd.email && x.password === fd.password);
+    if (!u) { $("#loginError").textContent = "Email or password not recognised on this device."; return; }
+    store.set("vayora_user", { name: u.name, email: u.email }); toast("Welcome back, " + u.name.split(" ")[0]); render();
+  });
+  const lo = $("#logoutBtn");
+  if (lo) lo.addEventListener("click", () => { localStorage.removeItem("vayora_user"); render(); });
+  const tf = $("#trackForm");
+  if (tf) tf.addEventListener("submit", e => { e.preventDefault(); location.hash = "#/track?id=" + encodeURIComponent($("#trackInput").value.trim().toUpperCase()); });
+  const sp = $("#savePrices");
+  if (sp) sp.addEventListener("click", () => {
+    const o = {}; document.querySelectorAll("[data-price]").forEach(i => { o[i.dataset.price] = { price: Number(i.value) || 0 }; });
+    store.set("vayora_product_overrides", o); toast("Prices saved — reload the shop to see them everywhere"); location.reload();
+  });
+  const rp = $("#resetPrices");
+  if (rp) rp.addEventListener("click", () => { localStorage.removeItem("vayora_product_overrides"); location.reload(); });
+}
+function applySort(v) { /* re-render shop with sort kept in a data attribute */ const s = $("#sortSel"); if (s) { const cur = location.hash; history.replaceState(null, "", cur); renderShopSort(v); } }
+function renderShopSort(v) {
+  const parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
+  const params = { sort: v };
+  if (parts[0] === "category") params.category = parts[1];
+  $("#app").innerHTML = shopPage(params); bindAddButtons($("#app"));
+  const s = $("#sortSel"); if (s) s.addEventListener("change", () => renderShopSort(s.value));
+}
+$("#burger").addEventListener("click", () => $("#mainNav").classList.toggle("open"));
+$("#mainNav").addEventListener("click", () => $("#mainNav").classList.remove("open"));
+$("#searchToggle").addEventListener("click", () => { const b = $("#searchBar"); b.hidden = !b.hidden; if (!b.hidden) $("#searchInput").focus(); });
+function doSearch() { const q = $("#searchInput").value.trim(); if (q) location.hash = "#/shop/?q=" + encodeURIComponent(q); }
+$("#searchGo").addEventListener("click", doSearch);
+$("#searchInput").addEventListener("keydown", e => { if (e.key === "Enter") doSearch(); });
+window.addEventListener("hashchange", render);
+renderCartCount();
+render();
