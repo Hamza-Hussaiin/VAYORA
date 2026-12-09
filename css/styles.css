@@ -188,3 +188,6 @@ table.cart-table{width:100%;border-collapse:collapse;background:#fff;border:1px 
 .card-actions{gap:.4rem}
 .card-actions .btn{font-size:.68rem;padding:.5rem .25rem;letter-spacing:.05em;min-width:0}
 .card-actions .wish-btn{flex:0 0 auto!important}
+
+/* --- Social brand icons --- */
+.socials a svg{width:18px;height:18px;display:block}
