@@ -56,9 +56,9 @@ const PRODUCTS = [
 
 const PLACEHOLDER_NOTE = "Placeholder — final verified details for this product will be added before launch.";
 const TESTIMONIALS = [
-  { name: "Sample Review — Ayesha K.", text: "Sample content: The packaging feels premium and the moisturiser sits beautifully under makeup.", stars: 5 },
-  { name: "Sample Review — Mahnoor S.", text: "Sample content: Ordering was simple, delivery was on time, and the face wash is gentle for daily use.", stars: 5 },
-  { name: "Sample Review — Zainab R.", text: "Sample content: I loved the earthy, elegant look of the whole range on my shelf.", stars: 4 }
+  { name: "Customer Review — Coming Soon", text: "This space is reserved for a genuine customer review.", stars: 0 },
+  { name: "Customer Review — Coming Soon", text: "This space is reserved for a genuine customer review.", stars: 0 },
+  { name: "Customer Review — Coming Soon", text: "This space is reserved for a genuine customer review.", stars: 0 }
 ];
 const FAQS = [
   { q: "Is online payment available?", a: "Not yet. This prototype offers Cash on Delivery. Online payment will be added once a payment provider is connected and tested." },

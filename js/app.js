@@ -128,7 +128,7 @@ function homePage() {
     </div></div></section>
   ${recentSection()}
   <section class="section band"><div class="wrap">
-    <div class="section-head"><span class="eyebrow">Kind Words</span><h2>What Customers Say</h2><p class="note">Sample testimonials — clearly marked placeholders until genuine reviews are collected.</p></div>
+    <div class="section-head"><span class="eyebrow">Kind Words</span><h2>What Customers Say</h2><p class="note">Genuine customer reviews will be published here as they come in.</p></div>
     <div class="testimonials">${TESTIMONIALS.map(t => `<div class="testi"><span class="stars">${starsHTML(t.stars)}</span><p>“${t.text}”</p><small>${t.name}</small></div>`).join("")}</div>
   </div></section>
   ${newsletterHTML()}`;
@@ -178,7 +178,7 @@ function productPage(id) {
       </div></div>
       <div><span class="size">${p.category.replace("-", " ")} · ${p.size}</span>
         <h1 style="font-size:2.4rem;margin:.4rem 0">${p.name}</h1>
-        <span class="stars">★★★★★</span> <small class="note">Sample rating — genuine reviews coming soon</small>
+        <span class="stars">☆☆☆☆☆</span> <small class="note">Not rated yet — genuine reviews coming soon</small>
         <p class="price" style="font-size:1.5rem;margin:.8rem 0">${money(p.price)}</p>
         <p>${p.short}</p>
         <div class="qty-row"><div class="qty"><button id="qMinus" aria-label="Decrease quantity">−</button><span id="qVal">1</span><button id="qPlus" aria-label="Increase quantity">+</button></div>
@@ -191,7 +191,7 @@ function productPage(id) {
         <div class="detail-block"><h3>Skin Type</h3><p>${p.skin}</p></div>
         <div class="detail-block"><h3>Directions for Use</h3><p>${PLACEHOLDER_NOTE}</p></div>
         <div class="detail-block"><h3>Precautions</h3><p>For external use only. Discontinue use if irritation occurs. Keep out of reach of children. Final precaution wording will be confirmed with the finished formulation.</p></div>
-        <div class="detail-block"><h3>Customer Reviews</h3><p class="note">Sample reviews will appear here until genuine customer reviews are available.</p></div>
+        <div class="detail-block"><h3>Customer Reviews</h3><p class="note">No reviews yet — genuine customer reviews will appear here.</p></div>
       </div></div>
     <div class="section-head" style="margin-top:4rem"><span class="eyebrow">Complete the routine</span><h2>Related Products</h2></div>
     <div class="grid">${related.map(cardHTML).join("")}</div>
