@@ -6,7 +6,8 @@ const store = {
   set(k, v) { localStorage.setItem(k, JSON.stringify(v)); }
 };
 const overrides = store.get("vayora_product_overrides", {});
-const products = PRODUCTS.map(p => Object.assign({}, p, overrides[p.id] || {}));
+const products = PRODUCTS.map(p => Object.assign({}, p, overrides[p.id] || {}))
+  .sort((a, b) => (a.launchingSoon ? 1 : 0) - (b.launchingSoon ? 1 : 0)); // available products first, Launching Soon after
 const byId = id => products.find(p => p.id === id);
 const money = n => CONFIG.currency + " " + Number(n).toLocaleString("en-PK");
 let cart = store.get("vayora_cart", []); // [{id, qty}]
