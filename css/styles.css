@@ -206,3 +206,6 @@ table.cart-table{width:100%;border-collapse:collapse;background:#fff;border:1px 
 .card-actions{flex-wrap:wrap}
 .card-actions [data-add]{order:-1;flex:1 1 100%;font-size:.78rem;padding:.65rem .4rem}
 .card-actions .btn:not([data-add]){flex:1 1 40%}
+
+/* --- Launching Soon (disabled) buttons --- */
+.btn:disabled{opacity:.6;cursor:not-allowed}

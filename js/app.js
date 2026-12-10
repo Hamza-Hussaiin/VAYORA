@@ -59,10 +59,10 @@ function cardHTML(p) {
       <span class="size">${p.category.replace("-", " ")} · ${p.size}</span>
       <h3><a href="#/product/${p.id}">${p.name}</a></h3>
       <p>${p.short}</p>
-      <span class="price">${money(p.price)}</span>
+      <span class="price">${p.launchingSoon ? "" : money(p.price)}</span>
       <div class="card-actions">
         <a class="btn" href="#/product/${p.id}">Details</a>
-        <button class="btn btn-dark" data-add="${p.id}">Add to Cart</button>
+        ${p.launchingSoon ? `<button class="btn btn-dark" data-add="${p.id}" disabled>Launching Soon</button>` : `<button class="btn btn-dark" data-add="${p.id}">Add to Cart</button>`}
         <button class="btn wish-btn" data-wish="${p.id}" aria-label="Save ${p.name} to wishlist">${wishlist.includes(p.id) ? "♥ Saved" : "♡ Save"}</button>
       </div>
     </div></article>`;
@@ -178,10 +178,10 @@ function productPage(id) {
       <div><span class="size">${p.category.replace("-", " ")} · ${p.size}</span>
         <h1 style="font-size:2.4rem;margin:.4rem 0">${p.name}</h1>
         <span class="stars">☆☆☆☆☆</span> <small class="note">Not rated yet — genuine reviews coming soon</small>
-        <p class="price" style="font-size:1.5rem;margin:.8rem 0">${money(p.price)}</p>
+        ${p.launchingSoon ? "" : `<p class="price" style="font-size:1.5rem;margin:.8rem 0">${money(p.price)}</p>`}
         <p>${p.short}</p>
         <div class="qty-row"><div class="qty"><button id="qMinus" aria-label="Decrease quantity">−</button><span id="qVal">1</span><button id="qPlus" aria-label="Increase quantity">+</button></div>
-        <button class="btn btn-dark" id="addBtn">Add to Cart</button>
+        ${p.launchingSoon ? `<button class="btn btn-dark" id="addBtn" disabled>Launching Soon</button>` : `<button class="btn btn-dark" id="addBtn">Add to Cart</button>`}
         <button class="btn" id="wishBtn">${wishlist.includes(p.id) ? "♥ Saved" : "♡ Wishlist"}</button>
         <button class="btn" id="shareBtn">Share</button></div>
         <p class="note">Cash on Delivery available · Online payment coming soon</p>
