@@ -209,3 +209,16 @@ table.cart-table{width:100%;border-collapse:collapse;background:#fff;border:1px 
 
 /* --- Launching Soon (disabled) buttons --- */
 .btn:disabled{opacity:.6;cursor:not-allowed}
+
+/* --- Soft green / brown natural palette (transparency update) --- */
+:root{--sage:#7D8C6F;--deep-green:#46543E;--soft-green:#E7EBDF}
+.btn-dark{background:var(--deep-green);border-color:var(--deep-green);color:#F4F6EE}
+.btn-dark:hover{background:var(--sage);border-color:var(--sage)}
+.site-footer{background:#3E4636}
+.eyebrow{color:var(--sage)}
+.main-nav a:hover{border-color:var(--sage);color:var(--deep-green)}
+input:focus,select:focus,textarea:focus{outline-color:var(--sage)}
+.cart-count{background:var(--deep-green)}
+.tax-note{display:block;font-size:.72rem;color:var(--mocha);letter-spacing:.02em;margin-top:.15rem;line-height:1.45}
+p.tax-note{display:block}
+.success-box{background:var(--soft-green)}

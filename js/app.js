@@ -10,6 +10,14 @@ const products = PRODUCTS.map(p => Object.assign({}, p, overrides[p.id] || {}))
   .sort((a, b) => (a.launchingSoon ? 1 : 0) - (b.launchingSoon ? 1 : 0)); // available products first, Launching Soon after
 const byId = id => products.find(p => p.id === id);
 const money = n => CONFIG.currency + " " + Number(n).toLocaleString("en-PK");
+/* Prices are tax-inclusive: 18% sales tax is already inside every price. */
+function taxSplit(price) { const base = Math.round(price / 1.18); return { base, tax: price - base }; }
+function taxLine(price) { const t = taxSplit(price); return `${money(price)} incl. 18% sales tax — retail price ${money(t.base)} + tax ${money(t.tax)}`; }
+function studentSubsidy(subtotal) {
+  const st = store.get("vayora_student", null);
+  if (!st) return 0;
+  return Math.min(Math.round(subtotal * 0.10), 300); // capped student subsidy
+}
 let cart = store.get("vayora_cart", []); // [{id, qty}]
 let wishlist = store.get("vayora_wishlist", []); // [productId]
 function toggleWish(id) {
@@ -60,7 +68,7 @@ function cardHTML(p) {
       <span class="size">${p.category.replace("-", " ")} · ${p.size}</span>
       <h3><a href="#/product/${p.id}">${p.name}</a></h3>
       <p>${p.short}</p>
-      <span class="price">${p.launchingSoon ? "" : money(p.price)}</span>
+      <span class="price">${p.launchingSoon ? "" : money(p.price)}</span>${p.launchingSoon ? "" : `<span class="tax-note">${taxLine(p.price)}</span>`}
       <div class="card-actions">
         <a class="btn" href="#/product/${p.id}">Details</a>
         ${p.launchingSoon ? `<button class="btn btn-dark" data-add="${p.id}" disabled>Launching Soon</button>` : `<button class="btn btn-dark" data-add="${p.id}">Add to Cart</button>`}
@@ -179,15 +187,17 @@ function productPage(id) {
       <div><span class="size">${p.category.replace("-", " ")} · ${p.size}</span>
         <h1 style="font-size:2.4rem;margin:.4rem 0">${p.name}</h1>
         <span class="stars">☆☆☆☆☆</span> <small class="note">Not rated yet — genuine reviews coming soon</small>
-        ${p.launchingSoon ? "" : `<p class="price" style="font-size:1.5rem;margin:.8rem 0">${money(p.price)}</p>`}
+        ${p.launchingSoon ? "" : `<p class="price" style="font-size:1.5rem;margin:.8rem 0 .2rem">${money(p.price)}</p><p class="tax-note" style="margin-bottom:.8rem">${taxLine(p.price)}</p>`}
         <p>${p.short}</p>
         <div class="qty-row"><div class="qty"><button id="qMinus" aria-label="Decrease quantity">−</button><span id="qVal">1</span><button id="qPlus" aria-label="Increase quantity">+</button></div>
         ${p.launchingSoon ? `<button class="btn btn-dark" id="addBtn" disabled>Launching Soon</button>` : `<button class="btn btn-dark" id="addBtn">Add to Cart</button>`}
         <button class="btn" id="wishBtn">${wishlist.includes(p.id) ? "♥ Saved" : "♡ Wishlist"}</button>
         <button class="btn" id="shareBtn">Share</button></div>
-        <p class="note">Cash on Delivery available · Online payment coming soon</p>
+        <p class="note">Cash on Delivery and digital payment available · Delivery across Pakistan</p>
         <div class="detail-block"><h3>Description</h3><p>${p.short} Part of the VAYORA everyday skincare range, presented in signature earthy packaging.</p></div>
-        <div class="detail-block"><h3>Ingredients</h3><p>${INGREDIENTS_NOTE}</p></div>
+        <div class="detail-block"><h3>Ingredients (Full INCI List)</h3><p>${(PRODUCT_DETAILS[p.id] || {}).inci || INGREDIENTS_NOTE}</p></div>
+        ${PRODUCT_DETAILS[p.id] ? `<div class="detail-block"><h3>Batch &amp; Expiry</h3><p>Current batch: <strong>${PRODUCT_DETAILS[p.id].batch}</strong> · Manufactured: ${PRODUCT_DETAILS[p.id].mfg} · Expiry: ${PRODUCT_DETAILS[p.id].expiry}. Check any pack on our <a href="#/batch" style="text-decoration:underline">Batch Lookup</a> page.</p></div>
+        <div class="detail-block"><h3>Safety-Testing Summary — Batch ${PRODUCT_DETAILS[p.id].batch}</h3><p>${SAFETY_SUMMARY}</p></div>` : ""}
         <div class="detail-block"><h3>Skin Type</h3><p>${p.skin}</p></div>
         <div class="detail-block"><h3>Directions for Use</h3><p>${DIRECTIONS_NOTE}</p></div>
         <div class="detail-block"><h3>Precautions</h3><p>For external use only. Discontinue use if irritation occurs. Keep out of reach of children.</p></div>
@@ -265,7 +275,7 @@ function cartPage() {
       <div class="row"><span>Subtotal</span><span>${money(t.subtotal)}</span></div>
       <div class="row"><span>Delivery</span><span>${t.delivery === 0 ? "FREE" : money(t.delivery)}</span></div>
       <div class="row total"><span>Total</span><span>${money(t.total)}</span></div>
-      <p class="note">Add a discount code at checkout. Free delivery over ${money(CONFIG.freeDeliveryAbove)}.</p>
+      <p class="note">All prices include 18% sales tax. Add a discount code at checkout. Free delivery over ${money(CONFIG.freeDeliveryAbove)}.</p>
       <a class="btn btn-dark" href="#/checkout" style="display:block;margin-top:1rem">Proceed to Checkout</a>
       <a class="btn" href="#/shop" style="display:block;margin-top:.6rem">Continue Shopping</a></div>
   </div></div></section>`;
@@ -273,7 +283,7 @@ function cartPage() {
 function checkoutPage() {
   if (!cart.length) return `<div class="empty"><h2>Your cart is empty</h2><p><a class="btn btn-dark" href="#/shop" style="margin-top:1rem">Shop Products</a></p></div>`;
   const user = store.get("vayora_user", null);
-  return `<div class="page-head"><h1>Checkout</h1><p>Cash on Delivery · Pay when your order arrives</p></div>
+  return `<div class="page-head"><h1>Checkout</h1><p>Cash on Delivery and digital payment · Delivery across Pakistan · Prices include 18% sales tax</p></div>
   <section class="section" style="padding-top:2.5rem"><div class="wrap"><form id="checkoutForm"><div class="two-col"><div>
     <div class="form-card"><h3>Delivery Address</h3><div class="form-grid">
       <div><label>Full name</label><input required name="name" value="${user ? user.name : ""}"></div>
@@ -286,7 +296,7 @@ function checkoutPage() {
     </div></div>
     <div class="form-card"><h3>Payment Method</h3>
       <label class="radio-row"><input type="radio" name="pay" value="cod" checked><span><strong>Cash on Delivery</strong><br><small>Pay when your order arrives at your door.</small></span></label>
-      <label class="radio-row"><input type="radio" name="pay" value="online" disabled><span><strong>Online Payment</strong><br><small>Coming soon</small></span></label>
+      <label class="radio-row"><input type="radio" name="pay" value="digital"><span><strong>Digital Payment</strong><br><small>Pay online by card or mobile wallet.</small></span></label>
     </div>
     <div class="form-card"><h3>Gift Options</h3>
       <label class="radio-row"><input type="checkbox" id="giftWrap"><span><strong>Gift wrap — ${money(150)}</strong><br><small>Signature VAYORA sand-toned wrapping with a blank gift card.</small></span></label>
@@ -297,6 +307,7 @@ function checkoutPage() {
     ${cart.map(c => { const p = byId(c.id); return `<div class="row"><span>${p.name} × ${c.qty}</span><span>${money(p.price * c.qty)}</span></div>`; }).join("")}
     <div id="summaryTotals"></div>
     <button class="btn btn-dark" type="submit" style="display:block;width:100%;margin-top:1rem">Place Order</button>
+    <p class="note" style="margin-top:.8rem">Prices include 18% sales tax. E-commerce withholding applies as per FBR rules (1% digital / 2% COD).</p>
     
   </div></div></form></div></section>`;
 }
@@ -304,9 +315,14 @@ let appliedDiscount = 0;
 let giftWrapFee = 0;
 function renderSummaryTotals() {
   const el = $("#summaryTotals"); if (!el) return;
-  const t = cartTotals(appliedDiscount); t.total += giftWrapFee;
-  el.innerHTML = `<div class="row"><span>Subtotal</span><span>${money(t.subtotal)}</span></div>
+  const t = cartTotals(appliedDiscount);
+  const subsidy = studentSubsidy(t.subtotal - t.discount);
+  t.total += giftWrapFee - subsidy;
+  const tax = taxSplit(t.subtotal);
+  el.innerHTML = `<div class="row"><span>Subtotal (incl. 18% sales tax)</span><span>${money(t.subtotal)}</span></div>
+    <div class="row"><span class="note">Retail price ${money(tax.base)} + tax ${money(tax.tax)}</span><span></span></div>
     ${t.discount ? `<div class="row"><span>Discount</span><span>− ${money(t.discount)}</span></div>` : ""}
+    ${subsidy ? `<div class="row"><span>Student subsidy (capped)</span><span>− ${money(subsidy)}</span></div>` : ""}
     <div class="row"><span>Delivery</span><span>${t.delivery === 0 ? "FREE" : money(t.delivery)}</span></div>
     ${giftWrapFee ? `<div class="row"><span>Gift wrap</span><span>${money(giftWrapFee)}</span></div>` : ""}
     <div class="row total"><span>Total</span><span>${money(t.total)}</span></div>`;
@@ -371,16 +387,100 @@ function adminPage() {
     <p class="note" style="margin-top:.8rem">For the live store this page will sit behind a secure login with a real database. Product names, descriptions and images are edited in js/data.js — one place updates the whole site.</p>
   </div></section>`;
 }
+
+/* ---------- Transparency & education pages ---------- */
+function batchPage() {
+  return `<div class="page-head"><h1>Batch Lookup</h1><p>Enter the batch code printed on your pack to see its manufacturing date, expiry date and safety-testing summary.</p></div>
+  <section class="section" style="padding-top:2.5rem"><div class="wrap" style="max-width:680px">
+    <form class="form-card" id="batchForm"><h3>Check your batch</h3>
+      <label>Batch code</label>
+      <div style="display:flex;gap:.6rem"><input required id="batchInput" placeholder="e.g. VYR-FW-2601" style="flex:1;text-transform:uppercase"><button class="btn btn-dark" type="submit">Look Up</button></div>
+      <p class="note" style="margin-top:.6rem">The batch code is printed on the base or crimp of every VAYORA pack, next to the expiry date.</p>
+    </form>
+    <div id="batchResult" style="margin-top:1.4rem"></div>
+  </div></section>`;
+}
+function learnPage() {
+  const card = post => `<article class="card"><div class="card-body">
+      <span class="size">${post.topic}${post.lang === "ur" ? " · اردو" : " · English"}</span>
+      <h3 ${post.lang === "ur" ? 'dir="rtl" lang="ur"' : ""}><a href="#/learn/${post.slug}">${post.title}</a></h3>
+      <p ${post.lang === "ur" ? 'dir="rtl" lang="ur"' : ""}>${post.body[0].slice(0, 140)}…</p>
+      <div class="card-actions"><a class="btn" href="#/learn/${post.slug}">${post.lang === "ur" ? "مزید پڑھیں" : "Read More"}</a></div>
+    </div></article>`;
+  return `<div class="page-head"><h1>Learn</h1><p>Free skincare education from VAYORA — honest information in English and Urdu, no medical claims.</p></div>
+  <section class="section" style="padding-top:2.5rem"><div class="wrap"><div class="grid">${POSTS.map(card).join("")}</div></div></section>`;
+}
+function postPage(slug) {
+  const post = POSTS.find(x => x.slug === slug);
+  if (!post) return `<div class="empty">Article not found. <a href="#/learn">Back to Learn</a></div>`;
+  const urdu = post.lang === "ur";
+  return `<div class="page-head"><p class="eyebrow">${post.topic}</p><h1 ${urdu ? 'dir="rtl" lang="ur"' : ""}>${post.title}</h1></div>
+  <section class="section" style="padding-top:2.5rem"><div class="wrap" style="max-width:760px">
+    ${post.body.map(par => `<p ${urdu ? 'dir="rtl" lang="ur"' : ""} style="margin-bottom:1.2rem;font-size:1.08rem">${par}</p>`).join("")}
+    <p style="margin-top:2rem"><a class="btn" href="#/learn">${urdu ? "تمام مضامین" : "All Articles"}</a></p>
+  </div></section>`;
+}
+function containerReturnPage() {
+  const bookings = store.get("vayora_returns", []);
+  const totalCredit = bookings.reduce((a, b) => a + b.credit, 0);
+  return `<div class="page-head"><h1>Container Return Pilot</h1><p>Return your empty VAYORA containers and earn PKR 50 credit for every container returned.</p></div>
+  <section class="section" style="padding-top:2.5rem"><div class="wrap"><div class="two-col">
+    <div>
+      <div class="detail-block"><h3>How it works</h3><p>Keep your empty VAYORA bottles, jars and tubes. Book a return below, hand the containers to our rider with your next delivery (or drop them at an authorised seller), and we add <strong>PKR 50 credit per container</strong> to your record. Returned containers are cleaned and refilled or recycled — never resold as new.</p></div>
+      <div class="detail-block"><h3>Why we do this</h3><p>Packaging is the biggest waste in skincare. Our container-return and refill pilot is one of VAYORA's three social commitments: less packaging waste, without asking you to pay more for it.</p></div>
+      <div class="detail-block"><h3>Your credit record</h3>
+        ${bookings.length ? bookings.map(b => `<div class="row" style="display:flex;justify-content:space-between;padding:.45rem 0;border-bottom:1px solid var(--line)"><span>${b.date} · ${b.containers} container${b.containers === 1 ? "" : "s"} · ${b.city}</span><strong>${money(b.credit)}</strong></div>`).join("") + `<div class="row total" style="display:flex;justify-content:space-between;padding:.6rem 0"><span>Total credit earned</span><span>${money(totalCredit)}</span></div>`
+        : `<p class="note">No returns booked yet on this device. Your earned credit will appear here.</p>`}
+      </div>
+    </div>
+    <form class="form-card" id="returnForm"><h3>Book a container return</h3><div class="form-grid">
+      <div><label>Your name</label><input required name="name"></div>
+      <div><label>Phone (WhatsApp)</label><input required name="phone" pattern="[0-9+ -]{10,16}" title="Enter a valid phone number"></div>
+      <div><label>City</label><input required name="city"></div>
+      <div><label>Number of containers</label><input required type="number" name="containers" min="1" max="50" value="1"></div>
+      <div class="full"><p class="note">Credit: PKR 50 per returned empty container, added to your record once the containers are received.</p></div>
+      <div class="full"><button class="btn btn-dark" type="submit" style="width:100%">Book Return</button></div>
+    </div></form>
+  </div></div></section>`;
+}
+function studentPage() {
+  const st = store.get("vayora_student", null);
+  return `<div class="page-head"><h1>Student Discount</h1><p>Verified students receive a capped subsidy at checkout — 10% off, up to PKR 300 per order.</p></div>
+  <section class="section" style="padding-top:2.5rem"><div class="wrap" style="max-width:680px">
+    ${st ? `<div class="success-box"><h2>Student status verified</h2><p style="margin:.8rem 0">${st.name} · ${st.university}</p><p class="note">Your capped student subsidy (10%, up to PKR 300) will be applied automatically at checkout. The subsidy fund is limited each month and is offered while it lasts.</p><p style="margin-top:1rem"><a class="btn btn-dark" href="#/shop">Shop Now</a></p></div>`
+    : `<form class="form-card" id="studentForm"><h3>Verify your student status</h3><div class="form-grid">
+      <div class="full"><label>Student name</label><input required name="name"></div>
+      <div class="full"><label>University / institute</label><input required name="university"></div>
+      <div class="full"><label>Student ID</label><input required name="studentId"></div>
+      <div class="full"><p class="note">The student subsidy is capped at PKR 300 per order and the total subsidy fund is limited per month. Verification may be checked against your student ID on delivery.</p></div>
+      <div class="full"><button class="btn btn-dark" type="submit" style="width:100%">Verify &amp; Activate Subsidy</button></div>
+    </div></form>`}
+  </div></section>`;
+}
+function transparencyPage() {
+  return `<div class="page-head"><h1>About &amp; Transparency</h1><p>${CONFIG.company} — accessible premium skincare from Pakistan, with honest claims and published test results.</p></div>
+  <section class="section" style="padding-top:2.5rem"><div class="wrap">
+    <div class="features">
+      <div class="feature"><h3>Dignified Work for Women</h3><p>Women make up 60% or more of our workforce, with paid training for every team member — skills first, so the work leads somewhere.</p></div>
+      <div class="feature"><h3>Affordable, Safe Skincare</h3><p>Tax-inclusive prices held for 12 months at a time, full ingredient lists on every pack, and safety-testing summaries published for every batch.</p></div>
+      <div class="feature"><h3>Less Packaging Waste</h3><p>Our container-return pilot pays PKR 50 credit per returned empty, moving towards refillable packaging instead of single-use waste.</p></div>
+    </div>
+    <div class="section-head" style="margin-top:3.5rem"><span class="eyebrow">Buy Genuine</span><h2>Authorised Sellers</h2><p class="note">Counterfeit cosmetics are a real risk. VAYORA products are genuine only when bought from the sellers below, with the batch code and expiry date printed on the pack.</p></div>
+    <div class="two-col">${AUTHORISED_SELLERS.map(sell => `<div class="detail-block"><h3>${sell.name}</h3><p>${sell.detail}</p></div>`).join("")}</div>
+    <p style="text-align:center;margin-top:2.5rem"><a class="btn" href="#/batch">Check a Batch Code</a> <a class="btn" href="#/learn">Read Our Education Posts</a></p>
+  </div></section>`;
+}
+
 function footerHTML() {
   return `<div class="footer-grid">
     <div><div class="footer-logo">VAYORA</div><p style="margin-top:.7rem;font-size:.93rem">Accessible luxury skincare from Pakistan. Confidence begins with skincare.</p>
       <div class="socials"><a href="#/contact" aria-label="Instagram (link coming soon — contact page)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r="1.1" fill="currentColor" stroke="none"/></svg></a><a href="#/contact" aria-label="Facebook (link coming soon — contact page)"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.5 21.9v-7.4h2.5l.4-2.9h-2.9V9.7c0-.8.2-1.4 1.5-1.4h1.5V5.7c-.3 0-1.2-.1-2.2-.1-2.2 0-3.7 1.3-3.7 3.8v2.2H8.1v2.9h2.5v7.4a10 10 0 0 0 2.9 0z"/></svg></a><a href="#/contact" aria-label="TikTok (link coming soon — contact page)"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.6 6.7a4.8 4.8 0 0 1-3.8-4.3V2h-3.4v13.7a2.9 2.9 0 0 1-5.2 1.7 2.9 2.9 0 0 1 2.3-4.6c.3 0 .6 0 .9.1V9.4a6.8 6.8 0 0 0-1 0A6.3 6.3 0 0 0 5 20.1a6.3 6.3 0 0 0 10.9-4.4v-7a8.2 8.2 0 0 0 4.8 1.5V6.8a4.8 4.8 0 0 1-1.1-.1z"/></svg></a><a href="https://wa.me/${CONFIG.whatsapp}" target="_blank" rel="noopener" aria-label="WhatsApp"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5.1-1.3A10 10 0 1 0 12 2zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1.1 2.2 1.4 2.5 1.5.3.2.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.2z"/></svg></a></div></div>
-    <div><h4>Quick Links</h4><a href="#/">Home</a><a href="#/shop">Shop</a><a href="#/category/face-care">Face Care</a><a href="#/category/body-care">Body Care</a><a href="#/about">About Us</a><a href="#/quality">Ingredients &amp; Quality</a></div>
-    <div><h4>Customer Support</h4><a href="#/contact">Contact Us</a><a href="#/faq">FAQs</a><a href="#/track">Track Order</a><a href="#/orders">Order History</a><a href="#/policy/shipping">Shipping &amp; Delivery</a><a href="#/policy/refund">Return &amp; Refund</a></div>
+    <div><h4>Quick Links</h4><a href="#/">Home</a><a href="#/shop">Shop</a><a href="#/category/face-care">Face Care</a><a href="#/category/body-care">Body Care</a><a href="#/learn">Learn</a><a href="#/about">About Us</a><a href="#/transparency">Transparency</a><a href="#/quality">Ingredients &amp; Quality</a></div>
+    <div><h4>Customer Support</h4><a href="#/contact">Contact Us</a><a href="#/faq">FAQs</a><a href="#/batch">Batch Lookup</a><a href="#/container-return">Container Return</a><a href="#/student">Student Discount</a><a href="#/track">Track Order</a><a href="#/orders">Order History</a><a href="#/policy/shipping">Shipping &amp; Delivery</a><a href="#/policy/refund">Return &amp; Refund</a></div>
     <div><h4>Newsletter</h4><p style="font-size:.93rem">Skincare notes and launch news, occasionally.</p>
       <form class="footer-news" data-newsletter><input type="email" required placeholder="Email address" aria-label="Email address"><button class="btn btn-light btn-small" type="submit">Join</button></form>
       <h4 style="margin-top:1.4rem">Policies</h4><a href="#/policy/privacy">Privacy Policy</a><a href="#/policy/terms">Terms &amp; Conditions</a></div>
-  </div><div class="footer-bottom">© ${new Date().getFullYear()} VAYORA Skincare · Prices in PKR</div>`;
+  </div><div class="footer-bottom">© ${new Date().getFullYear()} ${CONFIG.company}, ${CONFIG.address} · ${CONFIG.email} · WhatsApp 0315 4320159 · Prices in PKR, inclusive of 18% sales tax</div>`;
 }
 
 /* ---------- Router & wiring ---------- */
@@ -406,6 +506,11 @@ function render() {
   else if (parts[0] === "orders") html = ordersPage();
   else if (parts[0] === "track") { params.id = query.get("id") || ""; html = trackPage(params); }
   else if (parts[0] === "admin") html = adminPage();
+  else if (parts[0] === "batch") html = batchPage();
+  else if (parts[0] === "learn") html = parts[1] ? postPage(parts[1]) : learnPage();
+  else if (parts[0] === "container-return") html = containerReturnPage();
+  else if (parts[0] === "student") html = studentPage();
+  else if (parts[0] === "transparency") html = transparencyPage();
   else if (parts[0] === "policy") { const pol = POLICIES[parts[1]] || POLICIES.privacy; html = textPage(pol[0], "VAYORA Skincare", `<p>${pol[1]}</p>`); }
   else html = `<section class="section"><div class="wrap"><div class="empty"><h2>Page not found</h2><p style="margin:.8rem 0">That page does not exist.</p><a class="btn btn-dark" href="#/">Go Home</a> <a class="btn" href="#/shop">Shop Products</a></div></div></section>`;
   app.innerHTML = html;
@@ -463,7 +568,7 @@ function wire(parts) {
     $("#checkoutForm").addEventListener("submit", e => {
       e.preventDefault();
       const fd = Object.fromEntries(new FormData(e.target));
-      const t = cartTotals(appliedDiscount); t.total += giftWrapFee;
+      const t = cartTotals(appliedDiscount); t.total += giftWrapFee - studentSubsidy(t.subtotal - t.discount);
       const orders = store.get("vayora_orders", []);
       const order = { id: "VYR-" + (1001 + orders.length), date: new Date().toLocaleDateString("en-GB"), status: "Confirmed",
         items: cart.map(c => ({ name: byId(c.id).name, qty: c.qty, price: byId(c.id).price })), total: t.total, customer: fd };
@@ -471,12 +576,47 @@ function wire(parts) {
       cart = []; saveCart();
       $("#app").innerHTML = `<section class="section"><div class="wrap" style="max-width:680px"><div class="success-box">
         <h2>Thank you — order confirmed</h2><p style="margin:.8rem 0">Order number: <strong>${order.id}</strong></p>
-        <p>Total to pay on delivery: <strong>${money(order.total)}</strong> (Cash on Delivery)</p>
+        <p>Total: <strong>${money(order.total)}</strong> (${fd.pay === "digital" ? "Digital Payment" : "Cash on Delivery"})</p>
         
         <a class="btn btn-dark" href="#/track?id=${order.id}">Track Your Order</a> <a class="btn" href="#/shop">Continue Shopping</a></div></div></section>`;
       window.scrollTo(0, 0);
     });
   }
+
+  const bf = $("#batchForm");
+  if (bf) bf.addEventListener("submit", e => {
+    e.preventDefault();
+    const code = $("#batchInput").value.trim().toUpperCase();
+    const b = BATCHES.find(x => x.code === code);
+    $("#batchResult").innerHTML = b
+      ? `<div class="form-card"><h3>${b.product}</h3>
+         <div class="row" style="display:flex;justify-content:space-between;padding:.45rem 0;border-bottom:1px solid var(--line)"><span>Batch code</span><strong>${b.code}</strong></div>
+         <div class="row" style="display:flex;justify-content:space-between;padding:.45rem 0;border-bottom:1px solid var(--line)"><span>Manufacturing date</span><strong>${b.mfg}</strong></div>
+         <div class="row" style="display:flex;justify-content:space-between;padding:.45rem 0;border-bottom:1px solid var(--line)"><span>Expiry date</span><strong>${b.expiry}</strong></div>
+         <div class="row" style="display:flex;justify-content:space-between;padding:.45rem 0;border-bottom:1px solid var(--line)"><span>Heavy-metals test</span><strong>${b.heavyMetals}</strong></div>
+         <div class="row" style="display:flex;justify-content:space-between;padding:.45rem 0"><span>Microbial test</span><strong>${b.microbial}</strong></div>
+         <p class="note" style="margin-top:.8rem">${SAFETY_SUMMARY}</p></div>`
+      : `<div class="form-card"><h3>Batch not found</h3><p>We could not find batch code <strong>${code}</strong>. Please check the code printed on your pack and try again. If the code is not recognised, the product may not be genuine — please contact us on WhatsApp before using it.</p></div>`;
+  });
+  const rtf = $("#returnForm");
+  if (rtf) rtf.addEventListener("submit", e => {
+    e.preventDefault();
+    const fd = Object.fromEntries(new FormData(rtf));
+    const containers = Math.max(1, parseInt(fd.containers, 10) || 1);
+    const bookings = store.get("vayora_returns", []);
+    bookings.unshift({ name: fd.name, phone: fd.phone, city: fd.city, containers, credit: containers * 50, date: new Date().toLocaleDateString("en-GB") });
+    store.set("vayora_returns", bookings);
+    toast("Return booked — " + money(containers * 50) + " credit reserved");
+    render();
+  });
+  const stf = $("#studentForm");
+  if (stf) stf.addEventListener("submit", e => {
+    e.preventDefault();
+    const fd = Object.fromEntries(new FormData(stf));
+    store.set("vayora_student", fd);
+    toast("Student subsidy activated");
+    render();
+  });
   const lf = $("#loginForm"), rf = $("#registerForm");
   if (rf) rf.addEventListener("submit", e => {
     e.preventDefault(); const fd = Object.fromEntries(new FormData(rf));
